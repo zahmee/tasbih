@@ -37,9 +37,9 @@ android {
         applicationId = "com.sakinah.tasbih"
         minSdk = 26
         targetSdk = 37
-        versionCode = 16
-        versionName = "2.1.0"
-        buildConfigField("String", "RELEASE_DATE", "\"2026-11-28\"")
+        versionCode = 17
+        versionName = "2.2.0"
+        buildConfigField("String", "RELEASE_DATE", "\"2026-11-29\"")
         buildConfigField("boolean", "MAPS_ENABLED", mapsApiKey.isNotEmpty().toString())
         manifestPlaceholders["mapsApiKey"] = mapsApiKey
 
