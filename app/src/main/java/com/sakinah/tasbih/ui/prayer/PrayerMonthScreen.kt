@@ -153,7 +153,7 @@ private fun DayRow(day: PrayerDay, today: LocalDate, month: CalendarMonth?, cale
             .heightIn(min = 44.dp)
             .background(
                 when {
-                    isToday -> colors.secondaryContainer
+                    isToday -> colors.primary
                     isFriday -> colors.surfaceContainerHigh
                     else -> Color.Transparent
                 },
@@ -162,11 +162,11 @@ private fun DayRow(day: PrayerDay, today: LocalDate, month: CalendarMonth?, cale
             .clearAndSetSemantics { contentDescription = spoken },
     ) {
         Column(Modifier.width(DAY_WIDTH), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(main, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Text(other, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+            Text(main, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = if (isToday) colors.onPrimary else colors.onSurface)
+            Text(other, style = MaterialTheme.typography.labelSmall, color = if (isToday) colors.onPrimary.copy(alpha = 0.85f) else colors.onSurfaceVariant)
         }
         Prayer.entries.forEach { prayer ->
-            Cell(text.clock(day[prayer]), muted = prayer == Prayer.SUNRISE)
+            Cell(text.clock(day[prayer]), muted = prayer == Prayer.SUNRISE, highlighted = isToday)
         }
     }
 }
@@ -179,11 +179,11 @@ private fun dayNumbers(date: LocalDate, month: CalendarMonth?, calendarText: Cal
 }
 
 @Composable
-private fun RowScope.Cell(value: String, header: Boolean = false, muted: Boolean = false, width: androidx.compose.ui.unit.Dp? = null) {
+private fun RowScope.Cell(value: String, header: Boolean = false, muted: Boolean = false, highlighted: Boolean = false, width: androidx.compose.ui.unit.Dp? = null) {
     Text(
         value,
         style = if (header) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium,
-        color = if (header || muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+        color = if (highlighted) MaterialTheme.colorScheme.onPrimary else if (header || muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
         textAlign = TextAlign.Center,
         maxLines = 1,
         modifier = if (width != null) Modifier.width(width) else Modifier.weight(1f),

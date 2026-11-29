@@ -13,8 +13,9 @@ import androidx.core.graphics.PathParser
  * square corners, arabesque corners, a frame crowned top and bottom, two wings at the sides, a
  * flourished divider, and stepped corners. Drawn for Anaa, after the kinds of ornament the user
  * showed, not copied from them. Every piece is laid out in dp, as on a widget 130 dp high, and
- * scaled to the widget it is drawn on. The widget, its preview and the app's screens all draw
- * them with this code, so they cannot differ.
+ * scaled to the widget it is drawn on. Widget frame drawing delegates to WidgetOrnaments,
+ * shared with the live preview. The page-only corner and flourish entry points below keep
+ * the already approved app-page artwork independent of widget customisation.
  */
 object IslamicFrames {
     /** One stroke or filled shape of an ornament, as SVG path data in dp. */
@@ -33,25 +34,6 @@ object IslamicFrames {
     )
 
     private val STEPPED = listOf(Part("M3 26V3H26M3 12H12V3", stroke = 2f))
-
-    /** The crown over the middle of the frame's top, centred on the line. */
-    private val CROWN = listOf(
-        Part("M0 -9c4 5 4 11 0 16c-4-5-4-11 0-16z", filled = true),
-        Part("M-3 4c-8-6-20-5-26 1c-3 4 1 8 5 6c3-2 1-5-2-4", stroke = 1.5f),
-        Part("M3 4c8-6 20-5 26 1c3 4-1 8-5 6c-3-2-1-5 2-4", stroke = 1.5f),
-        Part("M-30 6c-8 3-14 3-20 0M30 6c8 3 14 3 20 0", stroke = 1.5f),
-    )
-
-    /** Half the crown's width, where the frame's line breaks for it. */
-    private const val CROWN_HALF = 50f
-
-    /** A wing at the left side, its diamond on the side's middle. */
-    private val WING = listOf(
-        Part("M0 0l7-7l7 7l-7 7z", filled = true),
-        Part("M7 -7c0-10 6-18 14-22c4-2 7 2 4 5c-3 2-5-1-3-3", stroke = 1.5f),
-        Part("M7 7c0 10 6 18 14 22c4 2 7-2 4-5c-3-2-5 1-3 3", stroke = 1.5f),
-        Part("M14 0c8 0 12-3 12-8M14 0c8 0 12 3 12 8", stroke = 1.5f),
-    )
 
     /**
      * The flourish at a divider's middle, without its lines: an upright leaf, and to each side
@@ -88,19 +70,7 @@ object IslamicFrames {
      * being one dp in pixels. Draws nothing for the ornaments that are not frames.
      */
     fun draw(ornament: WidgetOrnament, canvas: Canvas, width: Float, height: Float, unit: Float, color: Int) {
-        // Pieces drawn for a widget 130 dp high; smaller on a lower one, never larger. The
-        // corners are kept smaller still, so the words and the bar keep clear of them.
-        val k = unit * (height / unit / 130f).coerceIn(0.7f, 1f)
-        val corner = k * 0.8f
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-        when (ornament) {
-            WidgetOrnament.KUFIC_CORNERS -> corners(canvas, KUFIC, width, height, 8 * unit, corner, paint, Paint.Cap.SQUARE)
-            WidgetOrnament.ARABESQUE_CORNERS -> corners(canvas, ARABESQUE, width, height, 7 * unit, corner, paint, Paint.Cap.ROUND)
-            WidgetOrnament.STEPPED_CORNERS -> corners(canvas, STEPPED, width, height, 6 * unit, corner, paint, Paint.Cap.SQUARE)
-            WidgetOrnament.CROWNED_FRAME -> crownedFrame(canvas, width, height, unit, k, paint)
-            WidgetOrnament.WINGS -> wings(canvas, width, height, unit, k, paint)
-            else -> Unit
-        }
+        WidgetOrnaments.draw(ornament, canvas, width, height, unit, color)
     }
 
     /**
@@ -159,14 +129,15 @@ object IslamicFrames {
     }
 
     /** The flourished divider as a picture [widthDp] by [heightDp], in white for the widget to tint. */
-    fun dividerBitmap(widthDp: Int, heightDp: Int, density: Float): Bitmap {
+    fun dividerBitmap(widthDp: Int, heightDp: Int, density: Float, floral: Boolean = true): Bitmap {
         val scale = density.coerceAtMost(2f)
         val width = (widthDp * scale).toInt().coerceAtLeast(1)
         val height = (heightDp * scale).toInt().coerceAtLeast(1)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         // The flourish is 20 dp high; it is set to fill the height, its lines the width.
         val design = height / 20f
-        flourish(Canvas(bitmap), width / 2f, height / 2f, width / 2f - scale, design, 0xFFFFFFFF.toInt())
+        if (floral) WidgetOrnaments.flourish(Canvas(bitmap), width / 2f, height / 2f, width / 2f - scale, design, 0xFFFFFFFF.toInt())
+        else WidgetOrnaments.divider(Canvas(bitmap), width / 2f, height / 2f, width / 2f - scale, design, 0xFFFFFFFF.toInt())
         return bitmap
     }
 
@@ -179,41 +150,6 @@ object IslamicFrames {
         ).forEach { (x, y, flip) ->
             place(canvas, parts, Matrix().apply { setScale(flip.first * k, flip.second * k); postTranslate(x, y) }, k, paint, cap)
         }
-    }
-
-    /** A fine frame with small rings at its corners, broken top and bottom for a crown. */
-    private fun crownedFrame(canvas: Canvas, width: Float, height: Float, unit: Float, k: Float, paint: Paint) {
-        // Far enough in that the rings clear the paper's rounded corners.
-        val left = 14 * unit
-        val right = width - 14 * unit
-        val top = 12 * unit
-        val bottom = height - 12 * unit
-        val ring = 3 * unit
-        // The crowns smaller than the corners' scale, so the words and the bar keep clear of them.
-        val crown = k * 0.7f
-        val half = CROWN_HALF * crown
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = unit
-        val middle = width / 2
-        for (y in listOf(top, bottom)) {
-            canvas.drawLine(left + ring, y, middle - half, y, paint)
-            canvas.drawLine(middle + half, y, right - ring, y, paint)
-        }
-        for (x in listOf(left, right)) canvas.drawLine(x, top + ring, x, bottom - ring, paint)
-        for (x in listOf(left, right)) for (y in listOf(top, bottom)) canvas.drawCircle(x, y, ring, paint)
-        place(canvas, CROWN, Matrix().apply { setScale(crown, crown); postTranslate(middle, top) }, crown, paint, Paint.Cap.ROUND)
-        place(canvas, CROWN, Matrix().apply { setScale(crown, -crown); postTranslate(middle, bottom) }, crown, paint, Paint.Cap.ROUND)
-    }
-
-    /** A wing at each side's middle, and a fine rule along the top and the bottom between them. */
-    private fun wings(canvas: Canvas, width: Float, height: Float, unit: Float, k: Float, paint: Paint) {
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = unit
-        val inset = 5 * unit
-        canvas.drawLine(48 * unit, inset, width - 48 * unit, inset, paint)
-        canvas.drawLine(48 * unit, height - inset, width - 48 * unit, height - inset, paint)
-        place(canvas, WING, Matrix().apply { setScale(k, k); postTranslate(8 * unit, height / 2) }, k, paint, Paint.Cap.ROUND)
-        place(canvas, WING, Matrix().apply { setScale(-k, k); postTranslate(width - 8 * unit, height / 2) }, k, paint, Paint.Cap.ROUND)
     }
 
     /** Draws [parts] through [matrix], their strokes [k] pixels to the design dp. */

@@ -82,6 +82,7 @@ fun AboutScreen(onBack: () -> Unit) {
             containerColor = Color.Transparent,
             topBar = {
                 TopAppBar(
+                    modifier = Modifier.approvedHeaderRule(),
                     windowInsets = WindowInsets(0, 0, 0, 0),
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
@@ -357,7 +358,7 @@ private fun AboutDetailCard(content: @Composable ColumnScope.() -> Unit) {
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ),
-        border = sakinahCardBorder(0.2f),
+        border = sakinahCardBorder(0.45f),
     ) {
         Column(
             modifier = Modifier.padding(18.dp),

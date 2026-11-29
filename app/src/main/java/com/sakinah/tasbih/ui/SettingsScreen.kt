@@ -2,6 +2,7 @@ package com.sakinah.tasbih.ui
 
 import kotlinx.coroutines.launch
 import android.os.Build
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.draw.drawBehind
@@ -101,19 +102,16 @@ internal fun SettingsPage(
     val compactInput = isCompactSettingsInput()
     Scaffold(
         modifier = Modifier.testTag(tag),
-        topBar = { if (!compactInput) TopAppBar(windowInsets = WindowInsets(0, 0, 0, 0), title = { Text(title) }, navigationIcon = {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) }
-        }, actions = actions) },
+        topBar = { if (!compactInput) AnaaTopBar(title, onBack = onBack, actions = actions) },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 // Each page's list by its own name: on a wide screen the settings' list and a section
                 // show side by side.
                 modifier = Modifier.widthIn(max = SakinahContentMaxWidth).fillMaxSize().testTag("${tag}_list"),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = if (compactInput) 4.dp else 0.dp, bottom = if (compactInput) 4.dp else 20.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = if (compactInput) 4.dp else 12.dp, bottom = if (compactInput) 4.dp else 20.dp),
                 verticalArrangement = Arrangement.spacedBy(SakinahSpacing.Large),
             ) {
-                if (!compactInput) item(key = "page_ornament") { KhatamDivider() }
                 content()
             }
         }
@@ -145,16 +143,12 @@ internal fun TabbedSettingsPage(
     content: LazyListScope.() -> Unit,
 ) {
     val roomy = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 600
+    val selection = com.sakinah.tasbih.ui.theme.LocalSakinahBrandColors.current
     Scaffold(
         modifier = Modifier.testTag(tag),
         floatingActionButton = { floatingActionButton?.invoke() },
         topBar = {
-            TopAppBar(
-                windowInsets = WindowInsets(0, 0, 0, 0),
-                title = { Text(title) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } },
-                actions = actions,
-            )
+            AnaaTopBar(title, onBack = onBack, actions = actions)
         },
     ) { padding ->
         Column(
@@ -165,14 +159,25 @@ internal fun TabbedSettingsPage(
                 Box(Modifier.widthIn(max = SakinahContentMaxWidth).fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) { header?.invoke() }
             }
             if (header != null && roomy) top()
-            PrimaryTabRow(selectedTabIndex = selected, modifier = Modifier.widthIn(max = SakinahContentMaxWidth)) {
+            PrimaryTabRow(
+                selectedTabIndex = selected,
+                modifier = Modifier.widthIn(max = SakinahContentMaxWidth).padding(horizontal = 16.dp, vertical = 6.dp),
+                indicator = {},
+                divider = {},
+            ) {
                 tabs.forEachIndexed { index, tab ->
                     // Own content rather than a tab's text and icon, which keep 16dp either side
                     // of the name and so cut it short when five tabs share a phone's width.
                     Tab(
                         selected = selected == index,
                         onClick = { onSelect(index) },
-                        modifier = Modifier.testTag(tab.tag),
+                        modifier = Modifier.testTag(tab.tag).padding(horizontal = 2.dp)
+                            .background(
+                                if (selected == index) selection.heroStart else androidx.compose.ui.graphics.Color.Transparent,
+                                MaterialTheme.shapes.medium,
+                            ),
+                        selectedContentColor = selection.onHero,
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -207,7 +212,7 @@ internal fun SettingNavigationRow(
     /** The section shown beside the list, on a screen wide enough for both. */
     selected: Boolean = false,
 ) {
-    val highlight = MaterialTheme.colorScheme.secondaryContainer
+    val highlight = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
     Row(
         Modifier
             .fillMaxWidth()

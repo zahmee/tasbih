@@ -215,6 +215,8 @@ fun WirdScreen(
                 icon = { Icon(Icons.Outlined.Add, null) },
                 text = { Text(stringResource(R.string.wird_add)) },
                 modifier = Modifier.testTag("wird_add"),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
             )
         },
     ) {
@@ -416,7 +418,7 @@ private fun WirdRow(
     Surface(
         onClick = onEdit,
         shape = MaterialTheme.shapes.medium,
-        color = if (item.done) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surfaceContainerLow,
+        color = if (item.done) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f) else MaterialTheme.colorScheme.surfaceContainerLow,
         border = sakinahCardBorder(),
         modifier = Modifier.fillMaxWidth().testTag("wird_item"),
     ) {

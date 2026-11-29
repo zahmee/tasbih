@@ -250,7 +250,7 @@ fun ReaderScreen(
         onFocusModeChange(false)
     }
 
-    SakinahScreenBackground(showOrnament = !isFocusMode) {
+    SakinahScreenBackground {
         BoxWithConstraints(Modifier.fillMaxSize()) {
         val compactHeight = maxHeight < 480.dp
         if (isFocusMode) {
@@ -282,7 +282,7 @@ fun ReaderScreen(
                     with(LocalDensity.current) { titleStyle.lineHeight.toDp() * 2 } + 16.dp,
                 )
                 TopAppBar(
-                    modifier = Modifier.testTag("reader_top_bar"),
+                    modifier = Modifier.testTag("reader_top_bar").approvedHeaderRule(),
                     windowInsets = WindowInsets(0, 0, 0, 0),
                     expandedHeight = headerHeight,
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -900,8 +900,8 @@ private fun ReaderBottomAction(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 5.dp,
-        shadowElevation = 8.dp,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
@@ -1157,6 +1157,7 @@ private fun ReaderCounterDock(
     onUndo: () -> Unit,
     showCompletionFeedback: Boolean = true,
 ) {
+    val counterColors = com.sakinah.tasbih.ui.theme.LocalSakinahBrandColors.current
     val repetitionFraction = (
         progress.repetitionCount.toFloat() / entry.repetitions.coerceAtLeast(1)
     ).coerceIn(0f, 1f)
@@ -1169,8 +1170,8 @@ private fun ReaderCounterDock(
         Surface(Modifier.fillMaxWidth().testTag("reader_count_button").clip(MaterialTheme.shapes.medium)
             .semantics { stateDescription = countDescription }
             .clickable(enabled = !completed, role = Role.Button, onClick = onIncrement),
-            shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+            shape = MaterialTheme.shapes.medium, color = counterColors.heroStart,
+            contentColor = counterColors.onHero) {
             Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(progress.repetitionCount.toString(), style = MaterialTheme.typography.headlineMedium,
@@ -1178,7 +1179,7 @@ private fun ReaderCounterDock(
                 Text(stringResource(R.string.repetition_target, entry.repetitions), style = MaterialTheme.typography.labelMedium)
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(if (showCompleted) R.string.reader_dhikr_done else R.string.reader_count_action), style = MaterialTheme.typography.labelLarge)
-                    ProgressLine(repetitionFraction, height = 4.dp)
+                    ProgressLine(repetitionFraction, height = 4.dp, color = TodayGold, trackColor = counterColors.onHero.copy(alpha = 0.2f))
                 }
                 Text(stringResource(R.string.reader_remaining, remaining), style = MaterialTheme.typography.labelMedium)
                 IconButton(onClick = onUndo, enabled = canUndo, modifier = Modifier.testTag("reader_undo")) {
@@ -1202,8 +1203,9 @@ private fun ReaderCounterDock(
                 onClick = onIncrement,
             ),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        border = sakinahCardBorder(0.85f),
+        color = counterColors.heroStart,
+        contentColor = counterColors.onHero,
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
@@ -1241,8 +1243,8 @@ private fun ReaderCounterDock(
                 Spacer(Modifier.width(12.dp))
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    color = counterColors.onHero,
+                    contentColor = counterColors.heroStart,
                 ) {
                     Icon(
                         if (showCompleted) Icons.Outlined.CheckCircle else Icons.Outlined.Add,
@@ -1252,7 +1254,7 @@ private fun ReaderCounterDock(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { ProgressLine(progress = repetitionFraction, height = 4.dp) }
+                Box(Modifier.weight(1f)) { ProgressLine(progress = repetitionFraction, height = 4.dp, color = TodayGold, trackColor = counterColors.onHero.copy(alpha = 0.2f)) }
                 IconButton(onClick = onUndo, enabled = canUndo, modifier = Modifier.testTag("reader_undo")) {
                     Icon(Icons.AutoMirrored.Outlined.Undo, stringResource(R.string.undo_reader_count))
                 }

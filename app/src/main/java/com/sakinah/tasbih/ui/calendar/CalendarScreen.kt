@@ -2,6 +2,14 @@
 
 package com.sakinah.tasbih.ui.calendar
 
+import com.sakinah.tasbih.ui.ApprovedTabTheme
+import com.sakinah.tasbih.ui.TodayGold
+import com.sakinah.tasbih.ui.TodayEmerald
+import com.sakinah.tasbih.ui.TodayIvory
+import com.sakinah.tasbih.ui.TodayPrayerArtwork
+import com.sakinah.tasbih.ui.MihrabArchShape
+import com.sakinah.tasbih.ui.todayBorder
+import com.sakinah.tasbih.ui.todayPaper
 import com.sakinah.tasbih.ui.KhatamMark
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -153,6 +161,7 @@ fun CalendarScreen(
             }
         }
 
+        ApprovedTabTheme {
         CalendarPage(
             title = stringResource(R.string.cal_title),
             tag = "calendar_screen",
@@ -171,6 +180,7 @@ fun CalendarScreen(
             },
         ) {
             MonthContent(text, today, hijriToday, first, pagerState, scroll, eventsOn, onSetPrimary, onSelect = { selected = it }, onOpenOccasions)
+        }
         }
     }
 
@@ -227,7 +237,9 @@ private fun MonthContent(
         )
 
         val month = first.plus(pagerState.currentPage)
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(16.dp), color = TodayEmerald, contentColor = TodayIvory) {
+          TodayPrayerArtwork(showArch = false) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
             IconButton(
                 onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
                 enabled = pagerState.currentPage > 0,
@@ -238,14 +250,14 @@ private fun MonthContent(
                 Text(
                     text.monthTitle(month),
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = TodayIvory,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
                     text.monthSubtitle(month),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = TodayIvory.copy(alpha = 0.85f),
                     textAlign = TextAlign.Center,
                 )
             }
@@ -257,10 +269,13 @@ private fun MonthContent(
             }
         }
 
+        }
+        }
+
         val firstDay = text.firstDayOfWeek()
         val weekend = text.settings.weekendDays
         // Days off stand in a faint band down the whole column, their names in copper.
-        val band = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)
+        val band = TodayGold.copy(alpha = 0.07f)
         val copper = LocalSakinahBrandColors.current.antiqueGold
         Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
             weekDays(firstDay).forEach { day ->
@@ -411,7 +426,7 @@ private fun DayBox(
         dayOff.takeIf { isDayOff },
         if (eventCount > 0) stringResource(R.string.cal_agenda_count, text.number(eventCount)) else null,
     ).joinToString("، ")
-    val todayShape = RoundedCornerShape(12.dp)
+    val todayShape = if (isToday) MihrabArchShape else RoundedCornerShape(12.dp)
     val table = text.settings.gridStyle == GridStyle.TABLE
     // The user's own colours for each calendar's number, whichever of the two leads.
     val hijriInk = text.settings.hijriColor.ink()
@@ -430,8 +445,8 @@ private fun DayBox(
             .then(
                 when {
                     isToday -> Modifier
-                        .background(colors.primary.copy(alpha = 0.12f), todayShape)
-                        .border(if (table) 1.5.dp else 1.dp, colors.primary.copy(alpha = 0.5f), todayShape)
+                        .background(TodayEmerald, todayShape)
+                        .border(1.dp, TodayGold, todayShape)
                     table -> Modifier
                         .background(colors.surface.copy(alpha = 0.6f), todayShape)
                         .border(1.dp, colors.outlineVariant, todayShape)
@@ -439,6 +454,7 @@ private fun DayBox(
                 },
             )
             .clip(todayShape)
+            .padding(top = if (isToday) 7.dp else 0.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
     ) {
@@ -447,8 +463,8 @@ private fun DayBox(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium,
             color = when {
+                isToday -> TodayIvory
                 largeInk != null -> largeInk
-                isToday -> colors.primary
                 hasOccasion -> copper
                 else -> colors.onSurface
             },
@@ -456,7 +472,7 @@ private fun DayBox(
         Text(
             text = if (hijriFirst) gregorianDay else hijriDay,
             style = MaterialTheme.typography.labelSmall,
-            color = smallInk ?: if (isToday) colors.primary.copy(alpha = 0.8f) else colors.onSurfaceVariant,
+            color = if (isToday) TodayIvory.copy(alpha = 0.85f) else smallInk ?: colors.onSurfaceVariant,
         )
         // Short lines for occasions, never dots: a dot beside Arabic digits reads as the digit zero.
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.height(6.dp).padding(top = 3.dp)) {
@@ -494,8 +510,8 @@ private fun TodaySummary(text: CalendarText, today: LocalDate, onOpenOccasions: 
     Surface(
         onClick = onOpenOccasions,
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = sakinahCardBorder(),
+        color = todayPaper(),
+        border = todayBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 16.dp)

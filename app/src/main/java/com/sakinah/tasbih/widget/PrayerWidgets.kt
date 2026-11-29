@@ -232,11 +232,10 @@ class PrayerWidgetUpdater(context: Context) {
         } else {
             views.setViewVisibility(ids.pattern, View.GONE)
         }
-        if (ornament == WidgetOrnament.FLOURISH) {
-            views.setImageViewBitmap(ids.divider, IslamicFrames.dividerBitmap(180, 16, density))
-        } else {
-            views.setImageViewResource(ids.divider, R.drawable.anaa_widget_divider)
-        }
+        views.setImageViewBitmap(ids.divider, IslamicFrames.dividerBitmap(
+            if (ids.divider == R.id.nx_divider) 120 else 180, 16, density,
+            floral = ornament == WidgetOrnament.FLOURISH,
+        ))
         tintImage(views, ids.divider, palette.accent, null)
         views.setInt(ids.divider, "setImageAlpha", 170)
     }

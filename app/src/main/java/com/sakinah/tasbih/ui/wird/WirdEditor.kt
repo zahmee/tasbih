@@ -130,6 +130,7 @@ internal fun WirdEditorSheet(
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() },
             )
+            com.sakinah.tasbih.ui.KhatamDivider()
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it.take(WirdTask.MAX_TITLE) },
@@ -147,6 +148,7 @@ internal fun WirdEditorSheet(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("wird_repeat")) {
                 WirdRepeat.entries.forEach { choice ->
                     FilterChip(
+                        colors = com.sakinah.tasbih.ui.approvedFilterChipColors(),
                         selected = repeat == choice,
                         onClick = { repeat = choice },
                         label = { Text(stringResource(repeatLabel(choice))) },
@@ -162,6 +164,7 @@ internal fun WirdEditorSheet(
                 WirdRepeat.WEEKLY -> FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     WirdText.WeekOrder.forEach { day ->
                         FilterChip(
+                            colors = com.sakinah.tasbih.ui.approvedFilterChipColors(),
                             selected = day.value in weekdays,
                             onClick = { weekdays = if (day.value in weekdays) weekdays - day.value else weekdays + day.value },
                             label = { Text(text.weekday(day)) },
@@ -173,6 +176,7 @@ internal fun WirdEditorSheet(
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         (1..WirdTask.LAST_HIJRI_DAY).forEach { day ->
                             FilterChip(
+                                colors = com.sakinah.tasbih.ui.approvedFilterChipColors(),
                                 selected = day in hijriDays,
                                 onClick = { hijriDays = if (day in hijriDays) hijriDays - day else hijriDays + day },
                                 label = { Text(arabicNumber(day)) },
@@ -188,6 +192,7 @@ internal fun WirdEditorSheet(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("wird_time_kind")) {
                 WirdTimeKind.entries.forEach { choice ->
                     FilterChip(
+                        colors = com.sakinah.tasbih.ui.approvedFilterChipColors(),
                         selected = timeKind == choice,
                         onClick = { timeKind = choice },
                         label = { Text(stringResource(timeKindLabel(choice))) },
@@ -203,7 +208,7 @@ internal fun WirdEditorSheet(
                 WirdTimeKind.PRAYER -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         AlertPrayers.forEach { choice ->
-                            FilterChip(selected = prayer == choice, onClick = { prayer = choice }, label = { Text(stringResource(choice.nameRes)) })
+                            FilterChip(colors = com.sakinah.tasbih.ui.approvedFilterChipColors(), selected = prayer == choice, onClick = { prayer = choice }, label = { Text(stringResource(choice.nameRes)) })
                         }
                     }
                     CalendarChoices(
@@ -215,7 +220,7 @@ internal fun WirdEditorSheet(
                     if (side != Side.AT) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             WirdTask.OFFSET_CHOICES.filter { it > 0 }.forEach { minutes ->
-                                FilterChip(selected = offset == minutes, onClick = { offset = minutes }, label = { Text(offsetLabel(minutes)) })
+                                FilterChip(colors = com.sakinah.tasbih.ui.approvedFilterChipColors(), selected = offset == minutes, onClick = { offset = minutes }, label = { Text(offsetLabel(minutes)) })
                             }
                         }
                     }

@@ -134,28 +134,14 @@ internal fun KhatamMedallion(icon: ImageVector, modifier: Modifier = Modifier) {
 /** A rule that fades out to both sides of a small khatam, between the date and the day's prayer. */
 @Composable
 internal fun KhatamDivider(modifier: Modifier = Modifier, color: Color? = null) {
-    val copper = color ?: LocalSakinahBrandColors.current.antiqueGold
-    Canvas(modifier.fillMaxWidth().height(14.dp)) {
-        val radius = 5.5.dp.toPx()
-        val gap = radius + 6.dp.toPx()
-        val line = copper.copy(alpha = 0.5f)
+    val gold = color ?: LocalSakinahBrandColors.current.antiqueGold
+    Canvas(modifier.fillMaxWidth().height(18.dp)) {
+        val radius = 7.dp.toPx()
+        val gap = 12.dp.toPx()
         val width = 1.dp.toPx()
-        drawLine(
-            Brush.horizontalGradient(listOf(Color.Transparent, line), startX = 0f, endX = center.x - gap),
-            start = Offset(0f, center.y),
-            end = Offset(center.x - gap, center.y),
-            strokeWidth = width,
-            cap = StrokeCap.Round,
-        )
-        drawLine(
-            Brush.horizontalGradient(listOf(line, Color.Transparent), startX = center.x + gap, endX = size.width),
-            start = Offset(center.x + gap, center.y),
-            end = Offset(size.width, center.y),
-            strokeWidth = width,
-            cap = StrokeCap.Round,
-        )
-        drawPath(khatamPath(center, radius), copper, style = Stroke(width, join = StrokeJoin.Round))
-        drawCircle(copper, radius * 0.24f)
+        drawLine(gold.copy(alpha = 0.8f), Offset(0f, center.y), Offset(center.x - gap, center.y), width)
+        drawLine(gold.copy(alpha = 0.8f), Offset(center.x + gap, center.y), Offset(size.width, center.y), width)
+        drawPath(khatamPath(center, radius), gold, style = Stroke(width, join = StrokeJoin.Round))
     }
 }
 

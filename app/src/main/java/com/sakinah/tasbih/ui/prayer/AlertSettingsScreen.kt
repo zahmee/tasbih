@@ -231,6 +231,7 @@ fun AlertSettingsScreen(
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("alert_sound_switch")) {
                         SoundList.entries.forEachIndexed { index, list ->
                             SegmentedButton(
+                                colors = com.sakinah.tasbih.ui.approvedSegmentedColors(),
                                 selected = sounds == list,
                                 onClick = { sounds = list },
                                 shape = SegmentedButtonDefaults.itemShape(index = index, count = SoundList.entries.size),

@@ -124,21 +124,13 @@ internal fun SakinahScreenBackground(
                 ),
             )
             .drawBehind {
-                // Two stepped Kufic corners, very faint, at the foot's two ends, since November 28,
-                // 2026 on every screen that has this background; the head is the title's.
-                val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
-                val scale = 2.dp.toPx()
-                val inset = 6.dp.toPx()
-                val faint = brand.ornament.copy(alpha = 0.10f).toArgb()
-                drawIntoCanvas { canvas ->
-                    val native = canvas.nativeCanvas
-                    com.sakinah.tasbih.widget.IslamicFrames.corner(
-                        com.sakinah.tasbih.widget.WidgetOrnament.STEPPED_CORNERS, native,
-                        if (rtl) size.width - inset else inset, size.height - inset, flipX = rtl, flipY = true, scale = scale, color = faint,
-                    )
-                    com.sakinah.tasbih.widget.IslamicFrames.corner(
-                        com.sakinah.tasbih.widget.WidgetOrnament.STEPPED_CORNERS, native,
-                        if (rtl) inset else size.width - inset, size.height - inset, flipX = !rtl, flipY = true, scale = scale, color = faint,
+                // Small corner seals stay outside the reading area and never intercept input.
+                val inset = 14.dp.toPx()
+                for (x in listOf(inset, size.width - inset)) {
+                    drawPath(
+                        khatamPath(Offset(x, size.height - inset), 4.dp.toPx()),
+                        brand.ornament.copy(alpha = 0.28f),
+                        style = Stroke(0.8.dp.toPx()),
                     )
                 }
                 if (!showOrnament) return@drawBehind
@@ -294,7 +286,7 @@ internal fun SakinahRosette(
 }
 
 @Composable
-internal fun sakinahCardBorder(alpha: Float = 0.18f): BorderStroke = BorderStroke(
+internal fun sakinahCardBorder(alpha: Float = 0.45f): BorderStroke = BorderStroke(
     width = 1.dp,
     color = LocalSakinahBrandColors.current.antiqueGold.copy(alpha = alpha),
 )

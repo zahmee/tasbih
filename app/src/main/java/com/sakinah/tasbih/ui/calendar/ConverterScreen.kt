@@ -123,9 +123,9 @@ fun ConverterScreen(text: CalendarText, today: LocalDate, onBack: () -> Unit) {
             } else {
                 Surface(
                     shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    border = sakinahCardBorder(),
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    border = com.sakinah.tasbih.ui.sakinahCardBorder(0.65f),
                     modifier = Modifier.fillMaxWidth().testTag("calendar_converter_result"),
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

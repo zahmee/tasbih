@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -244,7 +245,7 @@ fun TasbihScreen(
         }
     }
 
-    SakinahScreenBackground(showOrnament = !isFocusMode) {
+    ApprovedTabBackground {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val landscape = maxWidth > maxHeight && maxHeight < 500.dp
             // A modest dial at the bottom leaves everything above it to the dhikr.
@@ -412,6 +413,7 @@ fun TasbihPhraseManagerScreen(
             containerColor = Color.Transparent,
             topBar = {
                 TopAppBar(
+                    modifier = Modifier.approvedHeaderRule(),
                     windowInsets = WindowInsets(0, 0, 0, 0),
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
@@ -601,8 +603,9 @@ private fun TasbihPhraseTableRow(
             .semantics { this.selected = selected }
             .then(if (isReordering) Modifier else Modifier.clickable(onClick = onSelect)),
         shape = MaterialTheme.shapes.large,
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        border = sakinahCardBorder(0.65f),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(SakinahSpacing.Small)) {
             Text(displayArabic(phrase.text, showDiacritics), style = TextStyle(
@@ -1147,7 +1150,9 @@ private fun PhraseCarousel(
         modifier = modifier
             .fillMaxWidth()
             .testTag("tasbih_phrase_card")
-            .padding(vertical = 4.dp),
+            .border(1.dp, TodayGold.copy(alpha = 0.65f), androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+            .approvedReadingCorners()
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(
@@ -1335,8 +1340,8 @@ private fun CounterSection(
             Surface(Modifier.align(Alignment.Center).fillMaxWidth().testTag("tasbih_counter")
                 .clip(MaterialTheme.shapes.large).clickable(role = Role.Button, onClick = onIncrement)
                 .semantics { contentDescription = label; stateDescription = spoken },
-                shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+                shape = MaterialTheme.shapes.large, color = TodayEmerald,
+                contentColor = TodayIvory, border = todayBorder()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(state.tasbihCount.toString(), style = MaterialTheme.typography.headlineLarge,
@@ -1403,8 +1408,8 @@ private fun CounterDial(
         targetValue = displayedProgress,
         label = "tasbih progress",
     )
-    val trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
-    val progressColor = MaterialTheme.colorScheme.primary
+    val trackColor = TodayGold.copy(alpha = 0.22f)
+    val progressColor = TodayGold
     val cycleCount = tasbihCycleCount(
         count = state.tasbihCount,
         target = state.tasbihTarget,
@@ -1421,7 +1426,7 @@ private fun CounterDial(
         stringResource(if (state.dailyReset.tasbihEnabled && state.dailyReset.minuteOfDay == 0) R.string.tasbih_today_count else R.string.tasbih_current_count, state.tasbihCount) + "، " + targetLabel
     }
     val buttonLabel = stringResource(R.string.tasbih_button)
-    val tapPulseColor = MaterialTheme.colorScheme.onPrimaryContainer
+    val tapPulseColor = TodayIvory
 
     Box(
         modifier = Modifier.size(diameter),
@@ -1489,9 +1494,10 @@ private fun CounterDial(
                     },
                 ),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            tonalElevation = 5.dp,
+            color = TodayEmerald,
+            contentColor = TodayIvory,
+            border = BorderStroke(1.2.dp, TodayGold),
+            tonalElevation = 0.dp,
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Canvas(modifier = Modifier.matchParentSize()) {
@@ -1519,7 +1525,7 @@ private fun CounterDial(
                         text = targetLabel,
                         // Smaller than body text so the cycle line fits the compact dial.
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
+                        color = TodayIvory.copy(alpha = 0.85f),
                         textAlign = TextAlign.Center,
                         modifier = Modifier.testTag("tasbih_cycle_count"),
                     )
