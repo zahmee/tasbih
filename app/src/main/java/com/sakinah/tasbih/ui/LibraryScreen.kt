@@ -111,10 +111,11 @@ fun LibraryScreen(
         selectedGroup = null
         filter = LibraryFilter.All
     }
-    SakinahScreenBackground {
+    ApprovedTabBackground {
       Column(Modifier.align(Alignment.TopCenter).widthIn(max = SakinahContentMaxWidth).fillMaxSize()) {
         // The same head as every tab: in a section, its name with the way back to the sections.
         AnaaTopBar(
+            showRule = false,
             title = selectedGroup?.let { stringResource(it.titleRes()) } ?: stringResource(R.string.hisn_library),
             onBack = if (selectedGroup != null) {
                 {
@@ -134,9 +135,10 @@ fun LibraryScreen(
                 SettingsGear(onOpenSettings, "library_open_settings")
             },
         )
+        Box(Modifier.padding(horizontal = 12.dp)) { TodayDivider() }
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth().testTag("library_list"),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(SakinahSpacing.Medium),
         ) {
             if (selectedGroup == null) {
@@ -323,7 +325,7 @@ private fun LibraryGroupCard(
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = sakinahCardBorder(0.15f),
+        border = todayBorder(),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp),
@@ -343,8 +345,8 @@ private fun LibraryGroupCard(
             Surface(
                 modifier = Modifier.size(40.dp),
                 shape = androidx.compose.foundation.shape.CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                color = TodayEmerald,
+                contentColor = TodayIvory,
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null)
@@ -357,14 +359,12 @@ private fun LibraryGroupCard(
 @Composable
 private fun LibraryGroupIcon(group: DhikrGroup, modifier: Modifier = Modifier) {
     val color = MaterialTheme.colorScheme.primary
-    val accent = MaterialTheme.colorScheme.secondary
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = color,
-    ) {
-        Canvas(Modifier.padding(11.dp)) {
+    val accent = TodayGold
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            drawPath(khatamPath(center, size.minDimension / 2 - 1.dp.toPx()), TodayGold, style = Stroke(1.dp.toPx()))
+        }
+        Canvas(Modifier.fillMaxSize().padding(13.dp)) {
             val stroke = 2.dp.toPx()
             when (group) {
                 DhikrGroup.DailyLife -> drawDailyLifeIcon(color, accent, stroke)
@@ -552,12 +552,13 @@ private fun CollectionCard(collection: DhikrCollection, state: SakinahUiState, o
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = sakinahCardBorder(0.13f),
+        border = todayBorder(),
     ) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(
                 modifier = Modifier.size(46.dp),
-                shape = MaterialTheme.shapes.medium,
+                shape = MihrabArchShape,
+                border = todayBorder(),
                 color = if (progress.completed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
                 contentColor = if (progress.completed) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
             ) {

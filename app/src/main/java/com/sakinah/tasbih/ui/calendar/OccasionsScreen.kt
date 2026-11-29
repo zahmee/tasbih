@@ -296,7 +296,7 @@ private fun OccasionRow(
             .padding(vertical = 12.dp)
             .testTag("calendar_occasion_row"),
     ) {
-        Icon(icon, null, tint = LocalSakinahBrandColors.current.antiqueGold, modifier = Modifier.size(24.dp))
+        com.sakinah.tasbih.ui.TodayMedallion { Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp)) }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(name, style = MaterialTheme.typography.titleMedium)

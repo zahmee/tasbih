@@ -117,6 +117,7 @@ import com.sakinah.tasbih.widget.WidgetDhikr
 import com.sakinah.tasbih.widget.WidgetInk
 import com.sakinah.tasbih.widget.WidgetIntensity
 import com.sakinah.tasbih.widget.WidgetLine
+import com.sakinah.tasbih.widget.WidgetOrnaments
 import com.sakinah.tasbih.widget.WidgetOrnament
 import com.sakinah.tasbih.widget.WidgetPalette
 import com.sakinah.tasbih.widget.WidgetScale
@@ -404,6 +405,7 @@ private fun WidgetSwitch(next: Boolean, onNext: (Boolean) -> Unit) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("widget_switch")) {
         listOf(false to R.string.widget_section_day, true to R.string.widget_section_next).forEachIndexed { index, (isNext, label) ->
             SegmentedButton(
+                colors = com.sakinah.tasbih.ui.approvedSegmentedColors(),
                 selected = next == isNext,
                 onClick = { onNext(isNext) },
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
@@ -983,10 +985,36 @@ private fun OrnamentChips(
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         options.forEach { option ->
             androidx.compose.material3.FilterChip(
+                colors = com.sakinah.tasbih.ui.approvedFilterChipColors(),
                 selected = option == selected,
                 onClick = { onSelect(option) },
-                label = { Text(label(option)) },
+                modifier = Modifier.testTag("widget_ornament_${option.name.lowercase()}"),
+                label = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 4.dp)) {
+                        OrnamentThumbnail(option)
+                        Text(label(option), style = MaterialTheme.typography.labelMedium)
+                    }
+                },
             )
+        }
+    }
+}
+
+/** Actual production paths, scaled down; these are previews rather than replacement icons. */
+@Composable
+private fun OrnamentThumbnail(ornament: WidgetOrnament) {
+    val tint = MaterialTheme.colorScheme.primary
+    val paper = MaterialTheme.colorScheme.surface
+    androidx.compose.foundation.Canvas(Modifier.size(width = 104.dp, height = 48.dp).background(paper, RoundedCornerShape(8.dp))) {
+        drawIntoCanvas { target ->
+            val canvas = target.nativeCanvas
+            val u = 1.dp.toPx()
+            when (ornament) {
+                WidgetOrnament.PATTERN, WidgetOrnament.FRAME -> MihrabOrnament.draw(canvas, size.width, size.height, u, tint.toArgb())
+                WidgetOrnament.FLOURISH -> WidgetOrnaments.flourish(canvas, center.x, center.y, size.width * 0.43f, u, tint.toArgb())
+                WidgetOrnament.DIVIDER -> WidgetOrnaments.divider(canvas, center.x, center.y, size.width * 0.43f, u, tint.toArgb())
+                else -> WidgetOrnaments.draw(ornament, canvas, size.width, size.height, u, tint.toArgb())
+            }
         }
     }
 }
@@ -1000,14 +1028,14 @@ private fun Modifier.ornamentPadding(style: PrayerWidgetStyle): Modifier {
 /** The divider between the lines and the prayers: the ruled star, or the flourish. */
 @Composable
 private fun WidgetDivider(style: PrayerWidgetStyle, color: Color, modifier: Modifier) {
-    if (style.ornament == WidgetOrnament.FLOURISH) {
-        androidx.compose.foundation.Canvas(modifier.fillMaxWidth().height(16.dp)) {
-            drawIntoCanvas {
-                IslamicFrames.flourish(it.nativeCanvas, size.width / 2, size.height / 2, size.width / 2, size.height / 20f, color.toArgb())
+    androidx.compose.foundation.Canvas(modifier.fillMaxWidth().height(16.dp)) {
+        drawIntoCanvas {
+            if (style.ornament == WidgetOrnament.FLOURISH) {
+                WidgetOrnaments.flourish(it.nativeCanvas, center.x, center.y, size.width / 2, size.height / 20f, color.toArgb())
+            } else {
+                WidgetOrnaments.divider(it.nativeCanvas, center.x, center.y, size.width / 2, size.height / 20f, color.toArgb())
             }
         }
-    } else {
-        KhatamDivider(modifier, color = color)
     }
 }
 

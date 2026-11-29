@@ -37,14 +37,21 @@ object MihrabOrnament {
         }
         val outer = INSET_DP * unit
         // The arch rises by a share of the height, and never so far that a wide widget looks flat.
-        val rise = minOf(height * 0.34f, (width - 2 * outer) * 0.2f, 46 * unit)
+        val rise = minOf(height * 0.30f, (width - 2 * outer) * 0.18f, 36 * unit)
         canvas.drawPath(niche(width, height, outer, rise), paint)
         paint.alpha = paint.alpha / 2
         canvas.drawPath(niche(width, height, outer + GAP_DP * unit, rise - GAP_DP * unit * 0.6f), paint)
         // The finial: a small eight-pointed star at the arch's point.
         paint.alpha = Color.alpha(color)
-        paint.style = Paint.Style.FILL
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 0.7f * unit
         canvas.drawPath(star(width / 2, outer, 3.2f * unit), paint)
+        canvas.drawCircle(width / 2, outer, 0.75f * unit, paint)
+        // Two small terminals finish the double outline without filling the reading area.
+        paint.alpha = paint.alpha / 2
+        for (x in listOf(outer + 4 * unit, width - outer - 4 * unit)) {
+            canvas.drawPath(star(x, height - outer - 4 * unit, 1.8f * unit), paint)
+        }
     }
 
     /**
@@ -88,7 +95,7 @@ object MihrabOrnament {
     }
 
     private fun star(cx: Float, cy: Float, radius: Float): Path = Path().apply {
-        val inner = radius * 0.55f
+        val inner = radius * 0.68f
         for (i in 0 until 16) {
             val angle = Math.PI / 8 * i - Math.PI / 2
             val r = if (i % 2 == 0) radius else inner

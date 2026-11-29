@@ -96,12 +96,14 @@ object QiblaMaps {
 internal fun QiblaViewToggle(satellite: Boolean, onSatellite: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth().testTag("qibla_view_toggle")) {
         SegmentedButton(
+            colors = com.sakinah.tasbih.ui.approvedSegmentedColors(),
             selected = !satellite,
             onClick = { onSatellite(false) },
             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
             modifier = Modifier.testTag("qibla_view_compass"),
         ) { Text(stringResource(R.string.qibla_view_compass)) }
         SegmentedButton(
+            colors = com.sakinah.tasbih.ui.approvedSegmentedColors(),
             selected = satellite,
             onClick = { onSatellite(true) },
             shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),

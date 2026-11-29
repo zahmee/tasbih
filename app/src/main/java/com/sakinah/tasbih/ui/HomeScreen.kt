@@ -1,5 +1,6 @@
 package com.sakinah.tasbih.ui
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForwardIos
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -41,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -173,14 +176,15 @@ fun HomeScreen(
             state.contentLoadFailed -> ContentStatusCard(stringResource(R.string.content_load_error), true, onRetry)
             featured != null -> WirdRow(featured, state) { onOpenCollection(featured.id) }
         }
-        TasbihEntryRow(state, onOpenTasbih, tag = "home_open_tasbih")
+        TasbihEntryRow(state, onOpenTasbih, tag = "home_open_tasbih", todayDesign = true)
     }
 
-    SakinahScreenBackground(showOrnament = false) {
+    Surface(color = todayPaper(), modifier = Modifier.fillMaxSize()) {
       Column(Modifier.fillMaxSize()) {
         // The head every tab shares: the weekday, which opens the calendar, the clock and the gear.
         AnaaTopBar(
             title = weekday,
+            showRule = false,
             onTitleClick = onOpenCalendar,
             titleClickLabel = stringResource(R.string.cal_open),
             modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 920.dp),
@@ -200,8 +204,8 @@ fun HomeScreen(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .testTag("home_list")
-                    .padding(horizontal = 20.dp, vertical = if (twoColumns) 8.dp else 12.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                    .padding(horizontal = 12.dp, vertical = if (twoColumns) 8.dp else 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 header()
                 if (twoColumns) {
@@ -236,21 +240,21 @@ private fun HomeDates(
     notes: List<String>,
     onOpenCalendar: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("home_open_calendar")
-            .clip(MaterialTheme.shapes.small)
-            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.cal_open), onClick = onOpenCalendar)
-            .padding(horizontal = 4.dp, vertical = 2.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(hijri, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-        Text(gregorian, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        notes.forEach { note ->
-            Text(note, style = MaterialTheme.typography.bodyMedium, color = LocalSakinahBrandColors.current.antiqueGold)
+    Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)) {
+        TodayDateRosette(Modifier.align(androidx.compose.ui.AbsoluteAlignment.CenterLeft))
+        Column(
+            modifier = Modifier.fillMaxWidth().testTag("home_open_calendar")
+                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.cal_open), onClick = onOpenCalendar)
+                .padding(top = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(hijri, modifier = Modifier.padding(end = 58.dp), style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            Text(gregorian, modifier = Modifier.padding(end = 58.dp), style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            notes.forEach { note -> Text(note, style = MaterialTheme.typography.bodyMedium, color = TodayGold) }
+            TodayDivider()
         }
-        FlourishDivider(Modifier.padding(top = 6.dp))
     }
 }
 
@@ -290,17 +294,18 @@ private fun PrayerHero(
 ) {
     if (words == null) {
         Surface(
-            shape = FeatureShape,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            shape = RoundedCornerShape(12.dp),
+            color = TodayEmerald,
+            contentColor = TodayIvory,
             modifier = Modifier.fillMaxWidth().testTag("home_no_place"),
         ) {
-            OrnamentedFeature(MaterialTheme.colorScheme.primary) {
+            TodayPrayerArtwork(showArch = false) {
                 Column(Modifier.padding(horizontal = 22.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.prayer_no_place_title), style = MaterialTheme.typography.titleLarge)
                     Text(stringResource(R.string.home_no_place_body), style = MaterialTheme.typography.bodyMedium)
                     Button(
                         onClick = onChoosePlace,
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = TodayIvory, contentColor = TodayEmerald),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("home_choose_place"),
                     ) {
                         Text(stringResource(R.string.prayer_choose_place))
@@ -318,31 +323,28 @@ private fun PrayerHero(
     val spoken = stringResource(R.string.home_next_prayer_spoken, label, name, time, remaining)
     Surface(
         onClick = onOpenPrayer,
-        shape = FeatureShape,
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
+        shape = RoundedCornerShape(12.dp),
+        color = TodayEmerald,
+        contentColor = TodayIvory,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("home_next_prayer")
             .semantics { contentDescription = spoken },
     ) {
-        // A slim strip since November 27, 2026: the prayer tab holds the full card, for the prayer whose time it is.
-        OrnamentedFeature(MaterialTheme.colorScheme.onPrimary) {
-            Row(
-                modifier = Modifier
-                    .padding(horizontal = 18.dp, vertical = 12.dp)
+        // The reference artwork is decorative; prayer phases and spoken descriptions stay unchanged.
+        TodayPrayerArtwork {
+            Column(
+                modifier = Modifier.fillMaxWidth(0.58f).heightIn(min = 120.dp)
+                    .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp)
                     .clearAndSetSemantics { },
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalAlignment = Alignment.Start,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text(label, style = MaterialTheme.typography.labelMedium)
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.width(10.dp))
-                        Text(time, style = MaterialTheme.typography.titleMedium)
-                    }
-                }
-                Text(remaining, style = MaterialTheme.typography.titleSmall)
+                // Keep the ornamental left half free, including when text grows.
+                Text(label, style = MaterialTheme.typography.titleMedium)
+                Text("$name $time", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(remaining, style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.border(1.dp, TodayGold, RoundedCornerShape(50)).padding(horizontal = 18.dp, vertical = 3.dp))
             }
         }
     }
@@ -358,17 +360,19 @@ private fun DayTimes(day: PrayerDay, next: PrayerMoment?, prayerText: PrayerText
     Surface(
         onClick = onOpenPrayer,
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = sakinahCardBorder(),
+        color = todayPaper(),
+        border = todayBorder(),
         modifier = Modifier.fillMaxWidth().testTag("home_day_times"),
     ) {
-        BoxWithConstraints(Modifier.padding(horizontal = 4.dp, vertical = 6.dp)) {
+        BoxWithConstraints(Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
             val perRow = if (maxWidth >= 300.dp * fontScale.coerceAtLeast(1f)) 6 else 3
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Prayer.entries.chunked(perRow).forEach { row ->
                     Row(Modifier.fillMaxWidth()) {
                         row.forEach { prayer ->
                             val time = day[prayer]
+                            // Only the time in this row: after Isha the next Fajr is tomorrow's,
+                            // and today's past Fajr must not stand in for it.
                             val isNext = next != null && next.prayer == prayer && next.time == time
                             TimeCell(
                                 name = prayerText.name(prayer, time),
@@ -390,7 +394,7 @@ private fun DayTimes(day: PrayerDay, next: PrayerMoment?, prayerText: PrayerText
 private fun TimeCell(name: String, clock: String, spoken: String, isNext: Boolean, muted: Boolean, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val color = when {
-        isNext -> colors.onSecondaryContainer
+        isNext -> TodayIvory
         muted -> colors.onSurfaceVariant
         else -> colors.onSurface
     }
@@ -398,9 +402,13 @@ private fun TimeCell(name: String, clock: String, spoken: String, isNext: Boolea
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .padding(horizontal = 2.dp)
-            .background(if (isNext) colors.secondaryContainer else Color.Transparent, MihrabArchShape)
+            .drawBehind {
+                if (!isNext) drawLine(TodayGold.copy(alpha = 0.4f), Offset(0f, size.height * 0.22f), Offset(0f, size.height * 0.82f), 0.5.dp.toPx())
+            }
+            .background(if (isNext) TodayEmerald else Color.Transparent, MihrabArchShape)
+            .then(if (isNext) Modifier.border(1.dp, TodayGold, MihrabArchShape) else Modifier)
             // Room above the name for the arch's point, kept on every cell so the row stays level.
-            .padding(top = 13.dp, bottom = 7.dp)
+            .padding(top = 20.dp, bottom = 10.dp)
             .clearAndSetSemantics { contentDescription = spoken },
     ) {
         Text(
@@ -475,18 +483,18 @@ private fun ServiceChip(tile: ServiceTile, modifier: Modifier) {
     Surface(
         onClick = tile.onClick,
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = sakinahCardBorder(),
-        modifier = modifier.heightIn(min = 56.dp).testTag(tile.tag),
+        color = todayPaper(),
+        border = todayBorder(),
+        modifier = modifier.heightIn(min = 68.dp).testTag(tile.tag),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
         ) {
-            KhatamMedallion(tile.icon, Modifier.size(32.dp))
+            TodayMedallion { Icon(tile.icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(23.dp)) }
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text(tile.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(tile.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 tile.value?.let {
                     Text(
                         it,
@@ -519,14 +527,17 @@ private fun WirdRow(collection: DhikrCollection, state: SakinahUiState, onClick:
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = todayPaper(),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = todayBorder(),
         modifier = Modifier.fillMaxWidth().testTag("home_featured"),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
+            TodayMedallion { Icon(Icons.Outlined.AutoStories, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp)) }
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     KhatamMark()
@@ -579,20 +590,20 @@ private fun WirdTodayRow(board: com.sakinah.tasbih.wird.WirdBoard, prayerText: P
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = sakinahCardBorder(),
+        color = todayPaper(),
+        border = todayBorder(),
         modifier = Modifier.fillMaxWidth().testTag("home_wird").semantics { contentDescription = listOfNotNull(openLabel, headline, nextLine).joinToString("، ") },
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
-            Icon(
+            TodayMedallion { Icon(
                 Icons.Outlined.TaskAlt,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(24.dp),
-            )
+            ) }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.home_wird), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
@@ -615,7 +626,7 @@ private fun WirdTodayRow(board: com.sakinah.tasbih.wird.WirdBoard, prayerText: P
 
 /** The tasbih with its current dhikr and total, on the home screen and atop the adhkar. */
 @Composable
-internal fun TasbihEntryRow(state: SakinahUiState, onClick: () -> Unit, tag: String, modifier: Modifier = Modifier) {
+internal fun TasbihEntryRow(state: SakinahUiState, onClick: () -> Unit, tag: String, modifier: Modifier = Modifier, todayDesign: Boolean = false) {
     val totalLabel = stringResource(
         if (state.dailyReset.tasbihEnabled && state.dailyReset.minuteOfDay == 0) R.string.tasbih_daily_total_label
         else R.string.tasbih_current_total_label,
@@ -623,8 +634,8 @@ internal fun TasbihEntryRow(state: SakinahUiState, onClick: () -> Unit, tag: Str
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = sakinahCardBorder(),
+        color = if (todayDesign) todayPaper() else MaterialTheme.colorScheme.surfaceContainerLow,
+        border = if (todayDesign) todayBorder() else sakinahCardBorder(),
         modifier = modifier.fillMaxWidth().testTag(tag),
     ) {
         Row(
@@ -634,7 +645,8 @@ internal fun TasbihEntryRow(state: SakinahUiState, onClick: () -> Unit, tag: Str
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.primary,
             ) {
-                IslamicNavigationIcon(IslamicNavSymbol.Tasbih, selected = false)
+                if (todayDesign) { TodayMedallion { IslamicNavigationIcon(IslamicNavSymbol.Tasbih, selected = false) } }
+                else IslamicNavigationIcon(IslamicNavSymbol.Tasbih, selected = false)
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
@@ -689,11 +701,12 @@ internal fun ProgressLine(
     progress: Float,
     modifier: Modifier = Modifier,
     height: Dp = 6.dp,
+    color: Color = MaterialTheme.colorScheme.primary,
+    trackColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val safeProgress = progress.coerceIn(0f, 1f)
-    val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-    val progressColor = MaterialTheme.colorScheme.primary
+    val progressColor = color
     Canvas(
         modifier = modifier
             .fillMaxWidth()

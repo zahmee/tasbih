@@ -118,6 +118,7 @@ fun AchievementsScreen(
             containerColor = Color.Transparent,
             topBar = {
                 TopAppBar(
+                    modifier = Modifier.approvedHeaderRule(),
                     windowInsets = WindowInsets(0, 0, 0, 0),
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.background,
@@ -297,6 +298,7 @@ private fun WeeklyActivityCard(analytics: ActivityAnalytics) {
     }
 
     Card(
+        border = sakinahCardBorder(),
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -505,6 +507,7 @@ private fun HourlyActivityCard(analytics: ActivityAnalytics) {
         ?.takeIf { it.totalCount > 0 }
 
     Card(
+        border = sakinahCardBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("hourly_activity"),
@@ -570,7 +573,7 @@ private fun HourlyActivityCard(analytics: ActivityAnalytics) {
 private fun ActivityRangeSelector(selected: ActivityRange, onSelected: (ActivityRange) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(SakinahSpacing.Small), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         ActivityRange.entries.forEach { range ->
-            FilterChip(selected = range == selected, onClick = { onSelected(range) },
+            FilterChip(colors = com.sakinah.tasbih.ui.approvedFilterChipColors(), selected = range == selected, onClick = { onSelected(range) },
                 label = { Text(range.label()) }, modifier = Modifier.testTag("hour_range_${range.name}"))
         }
     }
@@ -737,6 +740,7 @@ private fun LongTermActivityCard(analytics: ActivityAnalytics) {
     }
 
     Card(
+        border = sakinahCardBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("long_term_activity"),
@@ -932,6 +936,7 @@ private fun ActivityDistributionCard(analytics: ActivityAnalytics) {
     val track = MaterialTheme.colorScheme.surfaceVariant
 
     Card(
+        border = sakinahCardBorder(),
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -1005,6 +1010,7 @@ private fun ActivityCalendarCard(analytics: ActivityAnalytics) {
     var listViewOverride by rememberSaveable { mutableStateOf<Boolean?>(null) }
 
     Card(
+        border = sakinahCardBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("activity_calendar"),

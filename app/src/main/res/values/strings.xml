@@ -869,7 +869,7 @@
     <string name="widget_ornament_pattern">محراب</string>
     <string name="widget_ornament_kufic">زوايا كوفية</string>
     <string name="widget_ornament_arabesque">زوايا أرابيسك</string>
-    <string name="widget_ornament_crowned">إطار بتاجين</string>
+    <string name="widget_ornament_crowned">إطار المخطوط</string>
     <string name="widget_ornament_wings">جناحان</string>
     <string name="widget_ornament_flourish">فاصل مزخرف</string>
     <string name="widget_ornament_stepped">زوايا مدرّجة</string>

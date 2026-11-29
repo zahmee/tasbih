@@ -1,8 +1,23 @@
 package com.sakinah.tasbih.ui.prayer
 
-import com.sakinah.tasbih.ui.KhatamMark
-import com.sakinah.tasbih.ui.FeatureShape
-import com.sakinah.tasbih.ui.kuficCorners
+import com.sakinah.tasbih.ui.TodayGold
+import com.sakinah.tasbih.ui.TodayEmerald
+import com.sakinah.tasbih.ui.TodayIvory
+import com.sakinah.tasbih.ui.TodayPrayerArtwork
+import com.sakinah.tasbih.ui.TodayMedallion
+import com.sakinah.tasbih.ui.TodayDivider
+import com.sakinah.tasbih.ui.todayBorder
+import com.sakinah.tasbih.ui.todayPaper
+import com.sakinah.tasbih.ui.AnaaTopBar
+import com.sakinah.tasbih.ui.SakinahContentMaxWidth
+import com.sakinah.tasbih.ui.IslamicNavigationIcon
+import com.sakinah.tasbih.ui.IslamicNavSymbol
+import com.sakinah.tasbih.ui.MihrabArchShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,6 +43,7 @@ import com.sakinah.tasbih.prayer.AlertStyle
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -50,7 +66,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.sakinah.tasbih.R
 import com.sakinah.tasbih.prayer.AsrChoice
 import com.sakinah.tasbih.prayer.Prayer
@@ -58,9 +73,7 @@ import com.sakinah.tasbih.prayer.PrayerPhase
 import com.sakinah.tasbih.prayer.PrayerSchedule
 import com.sakinah.tasbih.prayer.PrayerWindow
 import com.sakinah.tasbih.ui.calendar.CalendarHint
-import com.sakinah.tasbih.ui.calendar.CalendarPage
 import com.sakinah.tasbih.ui.calendar.CalendarText
-import com.sakinah.tasbih.ui.sakinahCardBorder
 import com.sakinah.tasbih.ui.theme.LocalSakinahBrandColors
 import java.time.Duration
 import java.time.Instant
@@ -89,7 +102,7 @@ fun PrayerTimesScreen(
         }
     }
 
-    CalendarPage(
+    PrayerDesignPage(
         title = stringResource(R.string.prayer_title),
         tag = "prayer_screen",
         onBack = onBack,
@@ -108,6 +121,28 @@ fun PrayerTimesScreen(
             NoPlace(onChoosePlace)
         } else {
             Times(schedule, state, text, calendarText, now, onChoosePlace, alerts, onOpenMonth)
+        }
+    }
+}
+
+/** The approved parchment and gold treatment, scoped to the prayer tab. */
+@Composable
+private fun PrayerDesignPage(
+    title: String,
+    tag: String,
+    onBack: (() -> Unit)?,
+    actions: @Composable RowScope.() -> Unit,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Surface(color = todayPaper(), modifier = Modifier.fillMaxSize().testTag(tag)) {
+        Column(Modifier.fillMaxSize()) {
+            AnaaTopBar(title, onBack = onBack, showRule = false, actions = actions)
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter) {
+                Column(Modifier.widthIn(max = SakinahContentMaxWidth).fillMaxSize()) {
+                    Box(Modifier.padding(horizontal = 12.dp)) { TodayDivider() }
+                    Box(Modifier.fillMaxSize(), content = content)
+                }
+            }
         }
     }
 }
@@ -156,13 +191,16 @@ private fun Times(
     val current = remember(schedule, now.epochSecond / 60) { schedule.current(now) }
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(16.dp), color = todayPaper(), border = todayBorder()) {
+          Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+            TodayMedallion { Icon(Icons.Outlined.LocationOn, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp)) }
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     schedule.place.name,
@@ -180,6 +218,7 @@ private fun Times(
                 )
             }
             TextButton(onClick = onChoosePlace) { Text(stringResource(R.string.prayer_change_place)) }
+          }
         }
 
         val phase = remember(schedule, now.epochSecond / 60) { schedule.phase(now) }
@@ -189,18 +228,21 @@ private fun Times(
 
         Surface(
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = sakinahCardBorder(),
+            color = todayPaper(),
+            border = todayBorder(),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(Modifier.padding(vertical = 6.dp)) {
-                Prayer.entries.forEach { prayer ->
+                Prayer.entries.forEachIndexed { index, prayer ->
                     PrayerRow(
                         name = text.name(prayer, day[prayer]),
                         time = text.time(day[prayer]),
                         isCurrent = current?.prayer == prayer && current.time.toLocalDate() == date,
                         isSunrise = prayer == Prayer.SUNRISE,
                         alert = alerts?.alertFor(prayer)?.style ?: AlertStyle.OFF,
+                    )
+                    if (index < Prayer.entries.lastIndex) HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 18.dp), color = TodayGold.copy(alpha = 0.2f),
                     )
                 }
             }
@@ -213,6 +255,7 @@ private fun Times(
         if (calendarText != null) {
             OutlinedButton(
                 onClick = onOpenMonth,
+                border = todayBorder(),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("prayer_open_month"),
             ) {
                 Text(stringResource(R.string.prayer_month_open))
@@ -244,7 +287,6 @@ private fun methodName(schedule: PrayerSchedule): String = PrayerText(LocalConte
  */
 @Composable
 private fun CurrentPrayerCard(window: PrayerWindow, phase: PrayerPhase, now: Instant, text: PrayerText) {
-    val colors = MaterialTheme.colorScheme
     val name = window.prayer?.let { text.name(it.prayer, it.time) } ?: stringResource(R.string.prayer_between_sunrise_dhuhr)
     val until = stringResource(
         R.string.prayer_window_until,
@@ -255,30 +297,40 @@ private fun CurrentPrayerCard(window: PrayerWindow, phase: PrayerPhase, now: Ins
     // The iqama, from its adhan until a quarter hour after it, as the clock counts it.
     val iqama = if (phase is PrayerPhase.ToAdhan) null else prayerClockWords(phase, now, text).let { "${it.label} ${it.time}، ${it.span}" }
     Surface(
-        shape = FeatureShape,
-        color = colors.secondaryContainer,
-        contentColor = colors.onSecondaryContainer,
+        shape = RoundedCornerShape(12.dp),
+        color = TodayEmerald,
+        contentColor = TodayIvory,
         modifier = Modifier.fillMaxWidth().testTag("prayer_current"),
     ) {
-        Column(Modifier.kuficCorners(colors.onSecondaryContainer.copy(alpha = 0.22f)).padding(horizontal = 26.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.prayer_now_label), style = MaterialTheme.typography.titleSmall)
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    name,
-                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = if (window.prayer == null) 24.sp else 30.sp),
-                    modifier = Modifier.weight(1f).semantics { heading() },
+        TodayPrayerArtwork {
+            Column(
+                Modifier.fillMaxWidth(0.59f).padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(stringResource(R.string.prayer_now_label), style = MaterialTheme.typography.titleSmall)
+                if (window.prayer == null) {
+                    Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { heading() })
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f).semantics { heading() })
+                        Text(text.time(window.prayer.time), style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+                LinearProgressIndicator(
+                    progress = { window.passed(now) },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    color = TodayGold,
+                    trackColor = TodayIvory.copy(alpha = 0.18f),
+                    drawStopIndicator = {},
                 )
-                window.prayer?.let { Text(text.time(it.time), style = MaterialTheme.typography.titleMedium) }
+                Text(until, style = MaterialTheme.typography.bodySmall)
+                iqama?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.border(1.dp, TodayGold, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 6.dp))
+                }
             }
-            LinearProgressIndicator(
-                progress = { window.passed(now) },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                color = colors.primary,
-                trackColor = colors.onSecondaryContainer.copy(alpha = 0.15f),
-                drawStopIndicator = {},
-            )
-            Text(until, style = MaterialTheme.typography.bodyLarge)
-            iqama?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) }
         }
     }
 }
@@ -286,43 +338,49 @@ private fun CurrentPrayerCard(window: PrayerWindow, phase: PrayerPhase, now: Ins
 @Composable
 private fun PrayerRow(name: String, time: String, isCurrent: Boolean, isSunrise: Boolean, alert: AlertStyle) {
     val colors = MaterialTheme.colorScheme
+    val foreground = if (isCurrent) TodayIvory else if (isSunrise) colors.onSurfaceVariant else colors.onSurface
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 2.dp)
-            .background(if (isCurrent) colors.secondaryContainer else colors.surfaceContainerLow, MaterialTheme.shapes.medium)
-            .heightIn(min = 52.dp)
+            .background(if (isCurrent) TodayEmerald else todayPaper(), MaterialTheme.shapes.medium)
+            .then(if (isCurrent) Modifier.border(1.dp, TodayGold, MaterialTheme.shapes.medium) else Modifier)
+            .heightIn(min = 48.dp)
             .padding(horizontal = 12.dp),
     ) {
         // A khatam marks the prayer whose time it is, so the mark is not the row's colour alone.
         if (isCurrent) {
-            KhatamMark()
-            Spacer(Modifier.width(8.dp))
+            Box(Modifier.size(30.dp).border(0.8.dp, TodayGold, MihrabArchShape), contentAlignment = Alignment.Center) {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides TodayIvory) {
+                    IslamicNavigationIcon(IslamicNavSymbol.Mihrab, selected = false)
+                }
+            }
+            Spacer(Modifier.width(10.dp))
         }
         Text(
             name,
             style = MaterialTheme.typography.titleMedium,
-            color = if (isSunrise) colors.onSurfaceVariant else colors.onSurface,
+            color = foreground,
             fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
             modifier = Modifier.weight(1f),
         )
         alertIcon(alert)?.let { icon ->
-            Icon(icon, stringResource(alert.labelRes), tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            Icon(icon, stringResource(alert.labelRes), tint = foreground, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(10.dp))
         }
         if (isCurrent) {
             Text(
                 stringResource(R.string.prayer_current),
                 style = MaterialTheme.typography.labelMedium,
-                color = colors.primary,
+                color = TodayIvory,
             )
             Spacer(Modifier.width(12.dp))
         }
         Text(
             time,
             style = MaterialTheme.typography.titleMedium,
-            color = if (isSunrise) colors.onSurfaceVariant else colors.onSurface,
+            color = foreground,
             fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
         )
     }

@@ -91,6 +91,7 @@ internal fun <T> CalendarChoices(
                 enabled = option == selected || enabled(option),
                 shape = SegmentedButtonDefaults.itemShape(index, options.size),
                 icon = {},
+                colors = com.sakinah.tasbih.ui.approvedSegmentedColors(),
                 label = {
                     Text(
                         label(option),

@@ -50,9 +50,9 @@ class TasbihHeaderFlowTest {
             vm.setThemeMode(theme)
             vm.setArabicFontStyle(ArabicFontStyle.Sakinah)
             vm.setTasbihTextScale(1f)
-            vm.addCustomPhrase("الحمد لله", 33)
+            vm.addCustomPhrase("حسبي الله", 33)
         }
-        rule.waitUntil(10_000) { vm.uiState.value.selectedPhrase.isCustom && vm.uiState.value.selectedPhrase.text == "الحمد لله" }
+        rule.waitUntil(10_000) { vm.uiState.value.selectedPhrase.isCustom && vm.uiState.value.selectedPhrase.text == "حسبي الله" }
         val phraseId = vm.uiState.value.selectedPhrase.id
         rule.onNodeWithTag("nav_home").performClick(); rule.onNodeWithTag("home_open_tasbih").performScrollTo().performClick()
         waitTag("tasbih_counter")
@@ -86,7 +86,7 @@ class TasbihHeaderFlowTest {
 
         menuAction("tasbih_edit")
         waitTag("custom_text")
-        rule.onNodeWithTag("custom_text").performScrollTo().assertTextContains("الحمد لله")
+        rule.onNodeWithTag("custom_text").performScrollTo().assertTextContains("حسبي الله")
         rule.onNodeWithTag("custom_text").performTextReplacement("الحمد لله رب العالمين")
         rule.onNodeWithTag("custom_goal").performScrollTo().performTextReplacement("99")
         rule.onNodeWithTag("custom_save").assertIsDisplayed().performClick()

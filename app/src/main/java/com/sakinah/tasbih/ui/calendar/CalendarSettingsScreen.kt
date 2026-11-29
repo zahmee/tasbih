@@ -132,6 +132,7 @@ fun CalendarSettingsScreen(
                             weekDays(text.firstDayOfWeek()).forEach { day ->
                                 val selected = day in settings.weekendDays
                                 FilterChip(
+                                    colors = com.sakinah.tasbih.ui.approvedFilterChipColors(),
                                     selected = selected,
                                     onClick = { viewModel.toggleWeekendDay(day) },
                                     label = { Text(text.weekday(day)) },
