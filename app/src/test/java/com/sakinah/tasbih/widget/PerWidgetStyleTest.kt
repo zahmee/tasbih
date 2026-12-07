@@ -2,9 +2,11 @@ package com.sakinah.tasbih.widget
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.sakinah.tasbih.ui.calendar.MonthForm
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -55,6 +57,19 @@ class PerWidgetStyleTest {
         repository.save(3, rose)
         assertEquals(rose, repository.current(3))
         assertEquals(navy, repository.current(4))
+    }
+
+    @Test fun `a month's number chosen before the digits came is kept until another form is chosen`() = runBlocking {
+        // As saved by 2.2.0, when the number beside the month's name was a switch.
+        store.edit { it[booleanPreferencesKey("day_hijri_month_number")] = true }
+        assertEquals(MonthForm.NUMBERED, repository.current().hijriMonth)
+        assertEquals(MonthForm.NAME, repository.current().gregorianMonth)
+        for (form in MonthForm.entries) {
+            val style = PrayerWidgetStyle(hijriMonth = form, gregorianMonth = form)
+            repository.save(4, style)
+            assertEquals(style, repository.current(4))
+            assertEquals(style, repository.current())
+        }
     }
 
     @Test fun `a widget placed later starts from the look edited last`() = runBlocking {

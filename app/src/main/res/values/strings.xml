@@ -454,6 +454,9 @@
     <string name="cal_widget_leading">%1$s، محدد</string>
     <string name="cal_hijri_date">%1$s %2$s %3$s هـ</string>
     <string name="cal_gregorian_date">%1$s %2$s %3$s م</string>
+    <!-- The mark \u200F keeps the day on the right and the year beside its letter, as Arabic reads. -->
+    <string name="cal_hijri_date_digits">%1$s\u200F/%2$s\u200F/%3$s هـ</string>
+    <string name="cal_gregorian_date_digits">%1$s\u200F/%2$s\u200F/%3$s م</string>
     <string name="cal_hijri_month_year">%1$s %2$s هـ</string>
     <string name="cal_gregorian_month_year">%1$s %2$s م</string>
     <string name="cal_range">%1$s – %2$s</string>
@@ -804,10 +807,11 @@
     <string name="widget_line_number">السطر %1$s</string>
     <string name="widget_add_line">إضافة سطر</string>
     <string name="widget_remove_line">حذف السطر</string>
-    <string name="widget_hijri_month_number">رقم الشهر الهجري</string>
-    <string name="widget_hijri_month_number_hint">يُكتب التاريخ الهجري برقم شهره: ١٠ جمادى الآخرة (٦) ١٤٤٨ هـ.</string>
-    <string name="widget_gregorian_month_number">رقم الشهر الميلادي</string>
-    <string name="widget_gregorian_month_number_hint">يُكتب التاريخ الميلادي برقم شهره: ٢٠ نوفمبر (١١) ٢٠٢٦ م.</string>
+    <string name="widget_hijri_month">كتابة التاريخ الهجري</string>
+    <string name="widget_gregorian_month">كتابة التاريخ الميلادي</string>
+    <string name="widget_month_name">اسم الشهر</string>
+    <string name="widget_month_numbered">الاسم ورقمه</string>
+    <string name="widget_month_digits">أرقام فقط</string>
     <string name="widget_side_right">اليمين</string>
     <string name="widget_side_left">اليسار</string>
     <string name="widget_item_none">لا شيء</string>
@@ -1023,7 +1027,7 @@
     <string name="widget_mark_current">الحالية</string>
     <string name="widget_progress_color">لون شريط الوقت</string>
     <string name="widget_progress_gradient">تدرّج من الأزرق إلى الأحمر</string>
-    <string name="widget_progress_gradient_hint">أزرق والصلاة بعيدة، ويحمرّ كلما اقترب الأذان.</string>
+    <string name="widget_progress_gradient_hint">يبدأ الشريط أزرق من الأذان الماضي وينتهي أحمر عند الأذان القادم، وما مضى من الوقت أوضح مما بقي.</string>
     <string name="digits_title">شكل الأرقام</string>
     <string name="digits_hindi">هندية ١٢٣</string>
     <string name="digits_western">عربية 123</string>

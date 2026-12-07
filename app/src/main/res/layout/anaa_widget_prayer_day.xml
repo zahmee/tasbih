@@ -397,6 +397,17 @@
             android:progressDrawable="@drawable/anaa_widget_progress"
             android:visibility="gone" />
 
+        <!-- The same bar running from blue to red, drawn from code, where the user chose it. -->
+        <ImageView
+            android:id="@+id/pd_gradient"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginHorizontal="6dp"
+            android:layout_marginTop="4dp"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:visibility="gone" />
+
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"

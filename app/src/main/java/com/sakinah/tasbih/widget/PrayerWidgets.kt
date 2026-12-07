@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Typeface
+import android.graphics.drawable.Icon
 import android.os.SystemClock
 import android.text.SpannableString
 import android.text.Spanned
@@ -185,13 +186,36 @@ class PrayerWidgetUpdater(context: Context) {
         val pattern: Int,
         val divider: Int,
         val progress: Int,
+        val gradient: Int,
         val lines: List<LineIds>,
     )
 
+    /**
+     * A colour by day and by night. From Android 12 the launcher is given both and picks between
+     * them itself, so a widget on the automatic paper keeps its words readable when the phone
+     * turns dark or light, without being drawn again. Until December 8, 2026 only the paper and
+     * the plain words turned, and the green ones stayed as they were until the next drawing.
+     */
+    private data class ByTheme(val day: Int, val night: Int)
+
+    private val nightNow
+        get() = (app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
     /** What a widget is drawn with, worked out once per update. */
     private inner class Look(val style: PrayerWidgetStyle) {
-        val night = (app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        val palette = WidgetPalette.of(style, night)
+        val day = WidgetPalette.of(style, night = false)
+        val night = WidgetPalette.of(style, night = true)
+        private val innerDay = WidgetPalette.inner(style, night = false)
+        private val innerNight = WidgetPalette.inner(style, night = true)
+
+        /** A colour on the paper. */
+        fun color(pick: (WidgetPalette) -> Int) = ByTheme(pick(day), pick(night))
+
+        /** A colour of the prayers: that of their box once it is what they stand on. */
+        fun inner(pick: (WidgetPalette) -> Int) = ByTheme(pick(innerDay), pick(innerNight))
+
+        /** How strongly the prayer marked is laid on, the same by day and by night. */
+        val markAlpha = innerDay.markAlpha
         // Anaa's own paper and ink follow day and night by themselves from Android 12.
         val followsTheme = style.surface == WidgetSurface.AUTO && style.ink == WidgetInk.AUTO
         val scale = when (style.scale) {
@@ -208,9 +232,8 @@ class PrayerWidgetUpdater(context: Context) {
      * them. [widthDp] and [heightDp] are the size the widget is drawn for, where it is known.
      */
     private fun drawChrome(views: RemoteViews, ids: Chrome, look: Look, appWidgetId: Int, widthDp: Int? = null, heightDp: Int? = null) {
-        val palette = look.palette
         val ornament = look.style.ornament
-        tintImage(views, ids.bg, palette.surface, if (look.style.surface == WidgetSurface.AUTO) R.color.anaa_widget_surface else null)
+        tintPaper(views, ids.bg, look)
         views.setInt(ids.bg, "setImageAlpha", look.style.opacity * 255 / 100)
         val density = app.resources.displayMetrics.density
         val (across, down) = IslamicFrames.padding(ornament)
@@ -218,16 +241,18 @@ class PrayerWidgetUpdater(context: Context) {
         if (look.pattern || IslamicFrames.framesWidget(ornament)) {
             // Drawn at the widget's own size, so the arch and the corners keep their shape whatever the size.
             val options = manager.getAppWidgetOptions(appWidgetId)
-            val width = widthDp?.takeIf { it > 0 } ?: options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: 250
+            val width = widthDp?.takeIf { it > 0 } ?: widgetWidth(appWidgetId)
             val height = heightDp?.takeIf { it > 0 } ?: options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: 110
             val radius = app.resources.getDimension(R.dimen.anaa_widget_radius) / density
+            // In white, for the launcher to tint with the accent of the day or the night.
             val picture = if (look.pattern) {
-                MihrabOrnament.bitmap(width, height, density, radius, (palette.accent and 0x00FFFFFF) or (palette.patternAlpha shl 24))
+                MihrabOrnament.bitmap(width, height, density, radius, 0x00FFFFFF or (look.day.patternAlpha shl 24))
             } else {
                 // The frames are the ornament itself, not a watermark, so they are drawn stronger.
-                IslamicFrames.bitmap(ornament, width, height, density, radius, (palette.accent and 0x00FFFFFF) or (palette.frameAlpha shl 24))
+                IslamicFrames.bitmap(ornament, width, height, density, radius, 0x00FFFFFF or (look.day.frameAlpha shl 24))
             }
             views.setImageViewBitmap(ids.pattern, picture)
+            tintImage(views, ids.pattern, look.color { it.accent })
             views.setViewVisibility(ids.pattern, View.VISIBLE)
         } else {
             views.setViewVisibility(ids.pattern, View.GONE)
@@ -236,7 +261,7 @@ class PrayerWidgetUpdater(context: Context) {
             if (ids.divider == R.id.nx_divider) 120 else 180, 16, density,
             floral = ornament == WidgetOrnament.FLOURISH,
         ))
-        tintImage(views, ids.divider, palette.accent, null)
+        tintImage(views, ids.divider, look.color { it.accent })
         views.setInt(ids.divider, "setImageAlpha", 170)
     }
 
@@ -244,19 +269,31 @@ class PrayerWidgetUpdater(context: Context) {
      * The bar of the time passed since the last prayer. It moves as the widget is drawn again,
      * which [WidgetTicker] asks for every few minutes while the screen is on.
      */
-    private fun drawProgress(views: RemoteViews, id: Int, look: Look, schedule: PrayerSchedule, now: Instant) {
-        if (!look.style.progress) {
-            views.setViewVisibility(id, View.GONE)
+    private fun drawProgress(views: RemoteViews, ids: Chrome, look: Look, schedule: PrayerSchedule, now: Instant, widthDp: Int) {
+        val id = ids.progress
+        val gradient = look.style.progress && look.style.progressGradient
+        views.setViewVisibility(id, if (look.style.progress && !gradient) View.VISIBLE else View.GONE)
+        views.setViewVisibility(ids.gradient, if (gradient) View.VISIBLE else View.GONE)
+        if (!look.style.progress) return
+        val share = passedShare(schedule.previous(now).time.toInstant(), schedule.next(now).time.toInstant(), now, PROGRESS_MAX)
+        if (gradient) {
+            // A launcher can tint a bar with one colour only, so the bar of many is a picture.
+            val width = widthDp - 2 * (IslamicFrames.padding(look.style.ornament).first + TimeBar.MARGIN_DP)
+            fun bar(palette: WidgetPalette) =
+                TimeBar.bitmap(width, app.resources.displayMetrics.density, share / PROGRESS_MAX.toFloat(), palette.darkPaper)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && look.day.darkPaper != look.night.darkPaper) {
+                views.setIcon(ids.gradient, "setImageIcon", Icon.createWithBitmap(bar(look.day)), Icon.createWithBitmap(bar(look.night)))
+            } else {
+                views.setImageViewBitmap(ids.gradient, bar(if (nightNow) look.night else look.day))
+            }
             return
         }
-        val share = passedShare(schedule.previous(now).time.toInstant(), schedule.next(now).time.toInstant(), now)
-        views.setViewVisibility(id, View.VISIBLE)
         views.setProgressBar(id, PROGRESS_MAX, share, false)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // Its own colour, or blue turning red as the adhan nears; worked out again at every tick.
-            val color = look.palette.progress(look.style, share / PROGRESS_MAX.toFloat())
-            views.setColorStateList(id, "setProgressTintList", ColorStateList.valueOf(color))
-            views.setColorStateList(id, "setProgressBackgroundTintList", ColorStateList.valueOf(look.palette.textSoft and 0x00FFFFFF or (0x40 shl 24)))
+            fun tint(method: String, color: ByTheme) =
+                views.setColorStateList(id, method, ColorStateList.valueOf(color.day), ColorStateList.valueOf(color.night))
+            tint("setProgressTintList", look.color { it.progress(look.style) })
+            tint("setProgressBackgroundTintList", look.color { it.textSoft and 0x00FFFFFF or (0x40 shl 24) })
         }
     }
 
@@ -272,7 +309,6 @@ class PrayerWidgetUpdater(context: Context) {
         now: Instant,
         firstIsHeading: Boolean,
     ): List<String> {
-        val palette = look.palette
         val next = schedule.next(now)
         // The dates are today's, not the next prayer's: after Isha the next prayer is tomorrow's
         // Fajr, and until November 23, 2026 the lines showed tomorrow's weekday from Isha to
@@ -300,9 +336,8 @@ class PrayerWidgetUpdater(context: Context) {
                 }
                 // The user's colour for the line; else a heading line is in the accent, the rest in the soft ink.
                 val heading = firstIsHeading && index == 0
-                val chosen = palette.line(line.color)
-                val color = chosen ?: if (heading) palette.accent else palette.textSoft
-                val auto = if (chosen != null || heading || !look.followsTheme) null else R.color.anaa_widget_text_soft
+                val color = look.color { it.line(line.color) ?: if (heading) it.accent else it.textSoft }
+                val auto = if (line.color != LineColor.AUTO || heading || !look.followsTheme) null else R.color.anaa_widget_text_soft
                 val gravity = when {
                     single -> Gravity.CENTER
                     side == 0 -> Gravity.START or Gravity.CENTER_VERTICAL
@@ -342,8 +377,8 @@ class PrayerWidgetUpdater(context: Context) {
                     said += spoken
                 } else {
                     val words = when (item) {
-                        LineItem.HIJRI_DATE -> calendarText.hijriDate(hijriDay, look.style.hijriMonthNumber)
-                        LineItem.GREGORIAN_DATE -> calendarText.gregorianDate(today, look.style.gregorianMonthNumber)
+                        LineItem.HIJRI_DATE -> calendarText.hijriDate(hijriDay, look.style.hijriMonth)
+                        LineItem.GREGORIAN_DATE -> calendarText.gregorianDate(today, look.style.gregorianMonth)
                         LineItem.WEEKDAY -> calendarText.weekday(today.dayOfWeek)
                         LineItem.PLACE -> schedule.place.name
                         LineItem.NEXT_PRAYER -> "${text.name(next.prayer, next.time)} ${text.time(next.time)}"
@@ -364,10 +399,13 @@ class PrayerWidgetUpdater(context: Context) {
     /** What the countdown line counts toward or from, how, and what it says to a screen reader. */
     private data class Clock(val target: java.time.ZonedDateTime, val countDown: Boolean, val format: String, val spoken: String)
 
+    private fun widgetWidth(appWidgetId: Int): Int =
+        manager.getAppWidgetOptions(appWidgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: 250
+
     private fun widgetHeight(appWidgetId: Int, fallback: Int): Int =
         manager.getAppWidgetOptions(appWidgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: fallback
 
-    private fun nextViews(
+    internal fun nextViews(
         appWidgetId: Int,
         schedule: PrayerSchedule?,
         text: PrayerText,
@@ -378,16 +416,20 @@ class PrayerWidgetUpdater(context: Context) {
         views.setOnClickPendingIntent(R.id.nx_root, openPrayer(appWidgetId))
         val look = Look(style)
         drawChrome(views, NEXT_CHROME, look, appWidgetId)
-        val palette = look.palette
-        textColor(views, R.id.nx_name, palette.line(style.nameColor) ?: palette.accent, null)
-        val timeColor = palette.line(style.timeColor)
-        textColor(views, R.id.nx_time, timeColor ?: palette.text, if (timeColor == null && look.followsTheme) R.color.anaa_widget_text else null)
+        textColor(views, R.id.nx_name, look.color { it.line(style.nameColor) ?: it.accent }, null)
+        textColor(
+            views,
+            R.id.nx_time,
+            look.color { it.line(style.timeColor) ?: it.text },
+            if (style.timeColor == LineColor.AUTO && look.followsTheme) R.color.anaa_widget_text else null,
+        )
         if (schedule == null) {
             views.setTextViewText(R.id.nx_name, app.getString(R.string.prayer_title))
             views.setTextViewText(R.id.nx_time, app.getString(R.string.prayer_choose_place))
             NEXT_CHROME.lines.forEach { views.setViewVisibility(it.row, View.GONE) }
             views.setViewVisibility(R.id.nx_divider, View.GONE)
             views.setViewVisibility(R.id.nx_progress, View.GONE)
+            views.setViewVisibility(R.id.nx_gradient, View.GONE)
             return views
         }
         val now = Instant.now()
@@ -406,7 +448,7 @@ class PrayerWidgetUpdater(context: Context) {
         val dividerFits = room - shown.size * lineHeight >= DIVIDER_DP
         views.setViewVisibility(R.id.nx_divider, if (look.divider && shown.isNotEmpty() && dividerFits) View.VISIBLE else View.GONE)
         val said = drawLines(views, NEXT_CHROME.lines, shown, look, schedule, text, calendarText, now, firstIsHeading = false)
-        drawProgress(views, R.id.nx_progress, look, schedule, now)
+        drawProgress(views, NEXT_CHROME, look, schedule, now, widgetWidth(appWidgetId))
         views.setContentDescription(
             R.id.nx_root,
             (listOf(app.getString(R.string.prayer_next), name, text.time(next.time)) + said).filter { it.isNotBlank() }.joinToString("، "),
@@ -440,7 +482,7 @@ class PrayerWidgetUpdater(context: Context) {
         return dayViews(appWidgetId, schedule, text, calendarText, style, width.toFloat(), height.takeIf { it > 0 }?.toFloat() ?: 110f)
     }
 
-    private fun dayViews(
+    internal fun dayViews(
         appWidgetId: Int,
         schedule: PrayerSchedule?,
         text: PrayerText,
@@ -452,7 +494,6 @@ class PrayerWidgetUpdater(context: Context) {
         val views = RemoteViews(app.packageName, R.layout.anaa_widget_prayer_day)
         views.setOnClickPendingIntent(R.id.pd_root, openPrayer(appWidgetId))
         val look = Look(style)
-        val palette = look.palette
         drawChrome(views, DAY_CHROME, look, appWidgetId, width.toInt(), height.toInt())
 
         if (schedule == null) {
@@ -460,10 +501,11 @@ class PrayerWidgetUpdater(context: Context) {
             val first = LINES[0]
             showText(views, first.right, first.rightClock, app.getString(R.string.prayer_choose_place), centred = true)
             hide(views, first.left, first.leftClock)
-            textColor(views, first.right, palette.accent, null)
+            textColor(views, first.right, look.color { it.accent }, null)
             views.setViewVisibility(R.id.pd_divider, View.GONE)
             views.setViewVisibility(R.id.pd_gap_below, View.GONE)
             views.setViewVisibility(R.id.pd_progress, View.GONE)
+            views.setViewVisibility(R.id.pd_gradient, View.GONE)
             CELLS.forEachIndexed { index, (_, name, time) ->
                 views.setTextViewText(name, "")
                 views.setTextViewText(time, "")
@@ -492,12 +534,11 @@ class PrayerWidgetUpdater(context: Context) {
         val said = drawLines(views, LINES, shown, look, schedule, text, calendarText, now, firstIsHeading = true)
 
         // The prayers' own colours: those of their box once it is what they stand on.
-        val inner = WidgetPalette.inner(style, look.night)
         val onBox = style.prayersBox && style.boxOpacity >= WidgetPalette.BOX_SETS_INK
         val themed = look.followsTheme && !onBox
         drawBox(views, look)
-        val nameColor = inner.line(style.nameColor)
-        val timeColor = inner.line(style.timeColor)
+        val softName = if (style.nameColor == LineColor.AUTO && themed) R.color.anaa_widget_text_soft else null
+        val plainTime = if (style.timeColor == LineColor.AUTO && themed) R.color.anaa_widget_text else null
         // The prayer marked: the next one, or the one whose time it is, as the user chose.
         val marked = if (style.markCurrent) schedule.current(now)?.prayer ?: next.prayer else next.prayer
         ObligatoryPrayers.forEachIndexed { index, prayer ->
@@ -517,18 +558,18 @@ class PrayerWidgetUpdater(context: Context) {
                     mark,
                     if (style.nextMark == NextMark.OUTLINE) R.drawable.anaa_widget_mark_outline else R.drawable.anaa_widget_mark_filled,
                 )
-                tintImage(views, mark, inner.accent, null)
-                views.setInt(mark, "setImageAlpha", inner.markAlpha)
-                textColor(views, name, nameColor ?: inner.accent, null)
-                textColor(views, time, inner.nextText(style.nextMark), null)
+                tintImage(views, mark, look.inner { it.accent })
+                views.setInt(mark, "setImageAlpha", look.markAlpha)
+                textColor(views, name, look.inner { it.line(style.nameColor) ?: it.accent }, null)
+                textColor(views, time, look.inner { it.nextText(style.nextMark) }, null)
             } else {
                 views.setViewVisibility(mark, View.INVISIBLE)
-                textColor(views, name, nameColor ?: inner.textSoft, if (nameColor == null && themed) R.color.anaa_widget_text_soft else null)
-                textColor(views, time, timeColor ?: inner.text, if (timeColor == null && themed) R.color.anaa_widget_text else null)
+                textColor(views, name, look.inner { it.line(style.nameColor) ?: it.textSoft }, softName)
+                textColor(views, time, look.inner { it.line(style.timeColor) ?: it.text }, plainTime)
             }
         }
         alignLines(views, width, look, text, day, marked)
-        drawProgress(views, R.id.pd_progress, look, schedule, now)
+        drawProgress(views, DAY_CHROME, look, schedule, now, width.toInt().takeIf { it > 0 } ?: widgetWidth(appWidgetId))
         val prayers = ObligatoryPrayers.joinToString("، ") { "${text.name(it, day[it])} ${text.time(day[it])}" }
         views.setContentDescription(
             R.id.pd_root,
@@ -597,7 +638,7 @@ class PrayerWidgetUpdater(context: Context) {
         views.setInt(R.id.pd_box_fill, "setColorFilter", WidgetPalette.boxColor(style))
         views.setInt(R.id.pd_box_fill, "setImageAlpha", fill)
         views.setViewVisibility(R.id.pd_box_line, if (style.boxLine) View.VISIBLE else View.GONE)
-        views.setInt(R.id.pd_box_line, "setColorFilter", look.palette.accent)
+        tintImage(views, R.id.pd_box_line, look.color { it.accent })
         views.setInt(R.id.pd_box_line, "setImageAlpha", BOX_LINE_ALPHA)
         views.setViewPadding(R.id.pd_row, (3 * density).toInt(), (3 * density).toInt(), (3 * density).toInt(), (3 * density).toInt())
     }
@@ -635,32 +676,33 @@ class PrayerWidgetUpdater(context: Context) {
         views.setViewVisibility(clockId, View.GONE)
     }
 
-    /**
-     * Words in [color]; with [auto] from Android 12 the launcher takes Anaa's own colour instead,
-     * so the widget follows day and night without being drawn again.
-     */
-    private fun textColor(views: RemoteViews, viewId: Int, color: Int, @ColorRes auto: Int?) {
-        if (auto != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            views.setColorStateList(viewId, "setTextColor", auto)
+    /** [method], which takes one colour, with the one of the day or the night: see [ByTheme]. */
+    private fun setColor(views: RemoteViews, viewId: Int, method: String, color: ByTheme) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setColorInt(viewId, method, color.day, color.night)
         } else {
-            views.setTextColor(viewId, color)
+            views.setInt(viewId, method, if (nightNow) color.night else color.day)
         }
     }
 
-    /**
-     * A white picture tinted to [color]. A colour filter keeps what is clear clear, so a ruled
-     * frame stays a line; only the paper, which is solid, may take Anaa's own day-and-night
-     * colour, [auto], from Android 12.
-     */
-    private fun tintImage(views: RemoteViews, viewId: Int, color: Int, @ColorRes auto: Int?) {
-        if ((viewId == R.id.pd_bg || viewId == R.id.nx_bg) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (auto != null) {
-                views.setColorStateList(viewId, "setImageTintList", auto)
-            } else {
-                views.setColorStateList(viewId, "setImageTintList", ColorStateList.valueOf(color))
-            }
+    /** Words in [color]; with [auto] from Android 12 the launcher takes Anaa's own colour instead. */
+    private fun textColor(views: RemoteViews, viewId: Int, color: ByTheme, @ColorRes auto: Int?) {
+        if (auto != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setColorStateList(viewId, "setTextColor", auto)
         } else {
-            views.setInt(viewId, "setColorFilter", color)
+            setColor(views, viewId, "setTextColor", color)
+        }
+    }
+
+    /** A white picture tinted to [color]. A colour filter keeps what is clear clear, so a ruled frame stays a line. */
+    private fun tintImage(views: RemoteViews, viewId: Int, color: ByTheme) = setColor(views, viewId, "setColorFilter", color)
+
+    /** The paper in its colour; the automatic one is Anaa's own day-and-night colour from Android 12. */
+    private fun tintPaper(views: RemoteViews, viewId: Int, look: Look) {
+        when {
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S -> tintImage(views, viewId, look.color { it.surface })
+            look.style.surface == WidgetSurface.AUTO -> views.setColorStateList(viewId, "setImageTintList", R.color.anaa_widget_surface)
+            else -> views.setColorStateList(viewId, "setImageTintList", ColorStateList.valueOf(look.day.surface))
         }
     }
 
@@ -702,6 +744,7 @@ class PrayerWidgetUpdater(context: Context) {
             pattern = R.id.pd_pattern,
             divider = R.id.pd_divider,
             progress = R.id.pd_progress,
+            gradient = R.id.pd_gradient,
             lines = LINES,
         )
         val NEXT_CHROME = Chrome(
@@ -710,6 +753,7 @@ class PrayerWidgetUpdater(context: Context) {
             pattern = R.id.nx_pattern,
             divider = R.id.nx_divider,
             progress = R.id.nx_progress,
+            gradient = R.id.nx_gradient,
             lines = listOf(
                 LineIds(R.id.nx_line_0, R.id.nx_l0_r, R.id.nx_l0_rc, R.id.nx_l0_l, R.id.nx_l0_lc),
                 LineIds(R.id.nx_line_1, R.id.nx_l1_r, R.id.nx_l1_rc, R.id.nx_l1_l, R.id.nx_l1_lc),

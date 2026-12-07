@@ -91,6 +91,7 @@ import com.sakinah.tasbih.prayer.PrayerPhase
 import com.sakinah.tasbih.prayer.PrayerSchedule
 import com.sakinah.tasbih.ui.SettingToggleRow
 import com.sakinah.tasbih.ui.calendar.CalendarText
+import com.sakinah.tasbih.ui.calendar.MonthForm
 import com.sakinah.tasbih.ui.prayer.PrayerText
 import com.sakinah.tasbih.ui.theme.LocalSakinahBrandColors
 import com.sakinah.tasbih.ui.theme.SakinahTheme
@@ -254,9 +255,9 @@ private fun WallClockFace(
     val day = remember(schedule, tableDate) { schedule?.day(tableDate) }
     val hijri = calendarText?.let { cal ->
         val maghrib = schedule?.day(today)?.get(Prayer.MAGHRIB)?.toInstant()
-        cal.hijriDate(hijriDayFor(today, instant, maghrib, cal.settings.hijriDayFromMaghrib), numbered = false)
+        cal.hijriDate(hijriDayFor(today, instant, maghrib, cal.settings.hijriDayFromMaghrib), MonthForm.NAME)
     }.orEmpty()
-    val gregorian = calendarText?.gregorianDate(today, numbered = false).orEmpty()
+    val gregorian = calendarText?.gregorianDate(today, MonthForm.NAME).orEmpty()
     val weekday = calendarText?.weekday(today.dayOfWeek).orEmpty()
     val gold = LocalSakinahBrandColors.current.antiqueGold
     val ink = MaterialTheme.colorScheme.onBackground
