@@ -80,6 +80,7 @@ import com.sakinah.tasbih.prayer.PrayerDay
 import com.sakinah.tasbih.prayer.PrayerMoment
 import com.sakinah.tasbih.prayer.PrayerSchedule
 import com.sakinah.tasbih.ui.calendar.CalendarText
+import com.sakinah.tasbih.ui.calendar.MonthForm
 import com.sakinah.tasbih.ui.prayer.PrayerText
 import java.time.Duration
 import java.time.Instant
@@ -144,7 +145,7 @@ fun HomeScreen(
     val hijriDay = calendarText?.let { text ->
         hijriDayFor(today, now, day?.get(Prayer.MAGHRIB)?.toInstant(), text.settings.hijriDayFromMaghrib)
     }
-    val hijri = calendarText?.let { text -> hijriDay?.let { text.hijriDate(it, numbered = true) } }
+    val hijri = calendarText?.let { text -> hijriDay?.let { text.hijriDate(it, MonthForm.NUMBERED) } }
         ?.takeIf { it.isNotEmpty() } ?: remember(today) { formatter.format(HijrahDate.from(today)) }
     // What makes today itself a day apart: its occasions, and Friday's sura.
     val todayNotes = buildList {
@@ -153,7 +154,7 @@ fun HomeScreen(
         }
         if (today.dayOfWeek == java.time.DayOfWeek.FRIDAY) add(stringResource(R.string.home_friday_kahf))
     }
-    val gregorian = calendarText?.gregorianDate(today, numbered = true)?.takeIf { it.isNotEmpty() } ?: remember(today) { formatter.format(today) }
+    val gregorian = calendarText?.gregorianDate(today, MonthForm.NUMBERED)?.takeIf { it.isNotEmpty() } ?: remember(today) { formatter.format(today) }
 
     val featuredOrder = if (LocalTime.now().hour in 4..15) 27 else 28
     val featured = state.catalog.collections.firstOrNull { it.order == featuredOrder }

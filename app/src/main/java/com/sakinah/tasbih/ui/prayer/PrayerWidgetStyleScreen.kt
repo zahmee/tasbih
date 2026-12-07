@@ -103,6 +103,7 @@ import com.sakinah.tasbih.ui.SettingToggleRow
 import com.sakinah.tasbih.ui.calendar.CalendarChoices
 import com.sakinah.tasbih.ui.calendar.CalendarHint
 import com.sakinah.tasbih.ui.calendar.CalendarText
+import com.sakinah.tasbih.ui.calendar.MonthForm
 import com.sakinah.tasbih.widget.MihrabOrnament
 import com.sakinah.tasbih.widget.LineColor
 import com.sakinah.tasbih.widget.LineItem
@@ -112,6 +113,7 @@ import com.sakinah.tasbih.widget.PrayerWidgetKind
 import com.sakinah.tasbih.widget.PrayerWidgetStyle
 import com.sakinah.tasbih.widget.PrayerWidgetStyleRepository
 import com.sakinah.tasbih.widget.PrayerWidgetUpdater
+import com.sakinah.tasbih.widget.TimeBar
 import com.sakinah.tasbih.widget.WidgetAccent
 import com.sakinah.tasbih.widget.WidgetDhikr
 import com.sakinah.tasbih.widget.WidgetInk
@@ -284,7 +286,7 @@ fun PrayerWidgetStyleScreen(
         },
     ) {
         when (tab) {
-            StyleTab.CONTENT -> contentOptions(current, next, viewModel)
+            StyleTab.CONTENT -> contentOptions(current, next, calendarText, viewModel)
             StyleTab.COLORS -> colorOptions(current, viewModel)
             StyleTab.FONT -> fontOptions(current, viewModel)
             StyleTab.ORNAMENT -> ornamentOptions(current, viewModel)
@@ -431,8 +433,13 @@ private fun tabIcon(tab: StyleTab): ImageVector = when (tab) {
     StyleTab.ORNAMENT -> Icons.Outlined.AutoAwesome
 }
 
-/** What the chosen widget says: its lines, the dates' month numbers, the bar, and a way to place it. */
-private fun LazyListScope.contentOptions(current: PrayerWidgetStyle, next: Boolean, viewModel: PrayerWidgetStyleViewModel) {
+/** What the chosen widget says: its lines, how the dates are written, the bar, and a way to place it. */
+private fun LazyListScope.contentOptions(
+    current: PrayerWidgetStyle,
+    next: Boolean,
+    calendarText: CalendarText?,
+    viewModel: PrayerWidgetStyleViewModel,
+) {
     val lines = if (next) current.nextLines else current.lines
     val max = if (next) PrayerWidgetStyle.MAX_NEXT_LINES else PrayerWidgetStyle.MAX_LINES
     fun change(update: (MutableList<WidgetLine>) -> Unit) = viewModel.update { s ->
@@ -464,23 +471,21 @@ private fun LazyListScope.contentOptions(current: PrayerWidgetStyle, next: Boole
             }
         }
     }
-    item(key = "hijri_number") {
-        SettingToggleRow(
-            stringResource(R.string.widget_hijri_month_number),
-            stringResource(R.string.widget_hijri_month_number_hint),
-            current.hijriMonthNumber,
-            { on -> viewModel.update { it.copy(hijriMonthNumber = on) } },
-            "widget_hijri_month_number",
-        )
+    item(key = "hijri_month") {
+        MonthFormChoice(
+            stringResource(R.string.widget_hijri_month),
+            current.hijriMonth,
+            calendarText?.hijriDate(LocalDate.now(), current.hijriMonth),
+            "widget_hijri_month",
+        ) { choice -> viewModel.update { it.copy(hijriMonth = choice) } }
     }
-    item(key = "gregorian_number") {
-        SettingToggleRow(
-            stringResource(R.string.widget_gregorian_month_number),
-            stringResource(R.string.widget_gregorian_month_number_hint),
-            current.gregorianMonthNumber,
-            { on -> viewModel.update { it.copy(gregorianMonthNumber = on) } },
-            "widget_gregorian_month_number",
-        )
+    item(key = "gregorian_month") {
+        MonthFormChoice(
+            stringResource(R.string.widget_gregorian_month),
+            current.gregorianMonth,
+            calendarText?.gregorianDate(LocalDate.now(), current.gregorianMonth),
+            "widget_gregorian_month",
+        ) { choice -> viewModel.update { it.copy(gregorianMonth = choice) } }
     }
     item(key = "progress") {
         SettingToggleRow(
@@ -492,6 +497,29 @@ private fun LazyListScope.contentOptions(current: PrayerWidgetStyle, next: Boole
         )
     }
     item(key = "place_$next") { PlaceWidgetButton(next) }
+}
+
+/** How a date writes its month, with today's date so written, as the widget may not show that date. */
+@Composable
+private fun MonthFormChoice(title: String, selected: MonthForm, today: String?, tag: String, onSelect: (MonthForm) -> Unit) {
+    Labelled(title) {
+        CalendarChoices(
+            options = MonthForm.entries,
+            selected = selected,
+            label = {
+                stringResource(
+                    when (it) {
+                        MonthForm.NAME -> R.string.widget_month_name
+                        MonthForm.NUMBERED -> R.string.widget_month_numbered
+                        MonthForm.DIGITS -> R.string.widget_month_digits
+                    },
+                )
+            },
+            onSelect = onSelect,
+            modifier = Modifier.testTag(tag),
+        )
+        if (!today.isNullOrEmpty()) CalendarHint(today)
+    }
 }
 
 /** Asks the launcher to place the chosen widget, or says how to where it cannot be asked. */
@@ -1069,6 +1097,15 @@ private fun itemLabel(item: LineItem): String = stringResource(
 @Composable
 private fun ProgressPreview(schedule: PrayerSchedule, now: Instant, palette: WidgetPalette, style: PrayerWidgetStyle) {
     val share = com.sakinah.tasbih.widget.passedShare(schedule.previous(now).time.toInstant(), schedule.next(now).time.toInstant(), now) / 1000f
+    if (style.progressGradient) {
+        // Drawn by the widget's own code, so the two cannot differ.
+        androidx.compose.foundation.Canvas(
+            Modifier.fillMaxWidth().padding(horizontal = TimeBar.MARGIN_DP.dp, vertical = 4.dp).height(TimeBar.HEIGHT_DP.dp),
+        ) {
+            drawIntoCanvas { TimeBar.draw(it.nativeCanvas, size.width, size.height, share, palette.darkPaper) }
+        }
+        return
+    }
     val track = Color(palette.textSoft).copy(alpha = 0.25f)
     Box(
         Modifier
@@ -1078,7 +1115,7 @@ private fun ProgressPreview(schedule: PrayerSchedule, now: Instant, palette: Wid
             .clip(RoundedCornerShape(2.dp))
             .background(track),
     ) {
-        Box(Modifier.fillMaxWidth(share).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(palette.progress(style, share))))
+        Box(Modifier.fillMaxWidth(share).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(palette.progress(style))))
     }
 }
 
@@ -1405,8 +1442,8 @@ private fun sample(item: LineItem, style: PrayerWidgetStyle, schedule: PrayerSch
     }
     return when (item) {
         LineItem.NONE -> ""
-        LineItem.HIJRI_DATE -> calendarText?.hijriDate(hijriDay, style.hijriMonthNumber).orEmpty()
-        LineItem.GREGORIAN_DATE -> calendarText?.gregorianDate(date, style.gregorianMonthNumber).orEmpty()
+        LineItem.HIJRI_DATE -> calendarText?.hijriDate(hijriDay, style.hijriMonth).orEmpty()
+        LineItem.GREGORIAN_DATE -> calendarText?.gregorianDate(date, style.gregorianMonth).orEmpty()
         LineItem.WEEKDAY -> calendarText?.weekday(date.dayOfWeek).orEmpty()
         LineItem.PLACE -> schedule?.place?.name.orEmpty()
         LineItem.NEXT_PRAYER -> next?.let { "${text.name(it.prayer, it.time)} ${text.time(it.time)}" }.orEmpty()

@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
@@ -85,7 +86,13 @@ class WirdWidget : AppWidgetProvider() {
                     context.getString(if (item.done) R.string.wird_untick else R.string.wird_tick, item.task.title),
                 )
                 views.setTextViewText(row.title, item.task.title)
-                views.setTextColor(row.title, context.getColor(if (item.done) R.color.anaa_widget_text_soft else R.color.anaa_widget_text))
+                val ink = if (item.done) R.color.anaa_widget_text_soft else R.color.anaa_widget_text
+                // From Android 12 the launcher resolves the colour itself, so it follows day and night as the paper does.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    views.setColorStateList(row.title, "setTextColor", ink)
+                } else {
+                    views.setTextColor(row.title, context.getColor(ink))
+                }
                 val time = when {
                     item.late -> context.getString(R.string.wird_late)
                     else -> text.clock(item).orEmpty()

@@ -86,17 +86,10 @@ class PrayerWidgetStyleTest {
     }
 
     @Test
-    fun theBarTurnsFromBlueToRedAsTheAdhanNears() {
+    fun theBarOfOneColourTakesItsOwnOrTheAccent() {
         val palette = WidgetPalette.of(PrayerWidgetStyle(surface = WidgetSurface.IVORY), night = false)
-        val gradient = PrayerWidgetStyle(progressGradient = true)
-        assertEquals(palette.line(LineColor.BLUE), palette.progress(gradient, 0f))
-        assertEquals(palette.line(LineColor.RED), palette.progress(gradient, 1f))
-        val half = palette.progress(gradient, 0.5f)
-        assertNotEquals(palette.line(LineColor.BLUE), half)
-        assertNotEquals(palette.line(LineColor.RED), half)
-        // Without the gradient, the bar takes its own colour, or the accent.
-        assertEquals(palette.accent, palette.progress(PrayerWidgetStyle(), 0.5f))
-        assertEquals(palette.line(LineColor.GOLD), palette.progress(PrayerWidgetStyle(progressColor = LineColor.GOLD), 0.9f))
+        assertEquals(palette.accent, palette.progress(PrayerWidgetStyle()))
+        assertEquals(palette.line(LineColor.GOLD), palette.progress(PrayerWidgetStyle(progressColor = LineColor.GOLD)))
     }
 
     @Test
@@ -125,12 +118,5 @@ class PrayerWidgetStyleTest {
         assertEquals(0xFF0E1A16.toInt(), white.onAccent)
         val black = WidgetPalette.inner(ivory.copy(markColor = LineColor.BLACK), night = false)
         assertEquals(0xFFFFFBF3.toInt(), black.onAccent)
-    }
-
-    @Test
-    fun blendingGoesChannelByChannel() {
-        assertEquals(0xFF7F7F7F.toInt(), blend(0xFF000000.toInt(), 0xFFFFFFFF.toInt(), 0.5f))
-        assertEquals(0xFF000000.toInt(), blend(0xFF000000.toInt(), 0xFFFFFFFF.toInt(), -1f))
-        assertEquals(0xFFFFFFFF.toInt(), blend(0xFF000000.toInt(), 0xFFFFFFFF.toInt(), 2f))
     }
 }

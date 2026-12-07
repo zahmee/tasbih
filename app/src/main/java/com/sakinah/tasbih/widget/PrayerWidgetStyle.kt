@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.sakinah.tasbih.ui.calendar.MonthForm
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -87,10 +88,9 @@ data class PrayerWidgetStyle(
     val ornament: WidgetOrnament = WidgetOrnament.DIVIDER,
     /** How strongly the pattern is laid on the paper. */
     val patternIntensity: WidgetIntensity = WidgetIntensity.NORMAL,
-    /** The Hijri date written with its month's number, «جمادى الآخرة (٦)». */
-    val hijriMonthNumber: Boolean = false,
-    /** The Gregorian date written with its month's number, «نوفمبر (١١)». */
-    val gregorianMonthNumber: Boolean = false,
+    /** How each date writes its month: by name, by name and number, or the whole date in digits. */
+    val hijriMonth: MonthForm = MonthForm.NAME,
+    val gregorianMonth: MonthForm = MonthForm.NAME,
     /** The lines under the next prayer's name and time, in its own small widget. */
     val nextLines: List<WidgetLine> = listOf(WidgetLine(LineItem.PLACE)),
     /** A bar of the time passed since the last prayer, under the prayers. */
@@ -110,7 +110,7 @@ data class PrayerWidgetStyle(
     val markCurrent: Boolean = false,
     /** The bar's own colour, apart from the widget's; [LineColor.AUTO] is the accent. */
     val progressColor: LineColor = LineColor.AUTO,
-    /** The bar goes from blue while the prayer is far to red as its adhan nears, in place of one colour. */
+    /** The bar runs along its length from blue at the last adhan to red at the next, in place of one colour: see [TimeBar]. */
     val progressGradient: Boolean = false,
 ) {
     companion object {
@@ -257,8 +257,8 @@ class PrayerWidgetStyleRepository internal constructor(private val dataStore: Da
         it[keys.scale] = style.scale.name
         it[keys.ornament] = style.ornament.name
         it[keys.patternIntensity] = style.patternIntensity.name
-        it[keys.hijriMonthNumber] = style.hijriMonthNumber
-        it[keys.gregorianMonthNumber] = style.gregorianMonthNumber
+        it[keys.hijriMonth] = style.hijriMonth.name
+        it[keys.gregorianMonth] = style.gregorianMonth.name
         it[keys.nextLines] = WidgetLines.encode(style.nextLines)
         it[keys.progress] = style.progress
         it[keys.prayersBox] = style.prayersBox
@@ -288,8 +288,8 @@ class PrayerWidgetStyleRepository internal constructor(private val dataStore: Da
             scale = enumOr(p[keys.scale], default.scale),
             ornament = enumOr(p[keys.ornament], default.ornament).let { if (it == WidgetOrnament.FRAME) WidgetOrnament.PATTERN else it },
             patternIntensity = enumOr(p[keys.patternIntensity], default.patternIntensity),
-            hijriMonthNumber = p[keys.hijriMonthNumber] ?: default.hijriMonthNumber,
-            gregorianMonthNumber = p[keys.gregorianMonthNumber] ?: default.gregorianMonthNumber,
+            hijriMonth = enumOr(p[keys.hijriMonth], monthBefore(p[keys.hijriMonthNumber])),
+            gregorianMonth = enumOr(p[keys.gregorianMonth], monthBefore(p[keys.gregorianMonthNumber])),
             nextLines = WidgetLines.decode(p[keys.nextLines])?.take(PrayerWidgetStyle.MAX_NEXT_LINES) ?: default.nextLines,
             progress = p[keys.progress] ?: default.progress,
             prayersBox = p[keys.prayersBox] ?: default.prayersBox,
@@ -302,6 +302,9 @@ class PrayerWidgetStyleRepository internal constructor(private val dataStore: Da
             progressGradient = p[keys.progressGradient] ?: default.progressGradient,
         )
     }
+
+    /** The month as chosen up to 2.2.0, when its number beside its name was all there was to choose. */
+    private fun monthBefore(numbered: Boolean?): MonthForm = if (numbered == true) MonthForm.NUMBERED else MonthForm.NAME
 
     private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =
         enumValues<T>().firstOrNull { it.name == name } ?: default
@@ -322,6 +325,9 @@ class PrayerWidgetStyleRepository internal constructor(private val dataStore: Da
         val scale = stringPreferencesKey("${prefix}day_scale")
         val ornament = stringPreferencesKey("${prefix}day_ornament")
         val patternIntensity = stringPreferencesKey("${prefix}day_pattern_intensity")
+        val hijriMonth = stringPreferencesKey("${prefix}day_hijri_month")
+        val gregorianMonth = stringPreferencesKey("${prefix}day_gregorian_month")
+        /** Only read, for a look saved up to 2.2.0. */
         val hijriMonthNumber = booleanPreferencesKey("${prefix}day_hijri_month_number")
         val gregorianMonthNumber = booleanPreferencesKey("${prefix}day_gregorian_month_number")
         val nextLines = stringPreferencesKey("${prefix}next_lines")
@@ -337,7 +343,7 @@ class PrayerWidgetStyleRepository internal constructor(private val dataStore: Da
 
         val all: List<Preferences.Key<*>> = listOf(
             lines, surface, opacity, ink, accent, intensity, nextMark, weight, timeWeight, nameColor, timeColor, scale,
-            ornament, patternIntensity, hijriMonthNumber, gregorianMonthNumber, nextLines, progress, prayersBox,
+            ornament, patternIntensity, hijriMonth, gregorianMonth, hijriMonthNumber, gregorianMonthNumber, nextLines, progress, prayersBox,
             boxSurface, boxOpacity, boxLine, markColor, markCurrent, progressColor, progressGradient,
         )
 
@@ -489,26 +495,8 @@ data class WidgetPalette(
     /** The words of the next prayer, on its tile. */
     fun nextText(mark: NextMark): Int = if (mark == NextMark.FILLED) onAccent else accent
 
-
-    /**
-     * The bar's colour with [passed] of the time between the prayers gone, from 0 to 1: its own
-     * colour, or on the way from blue to red, the red reached at the adhan.
-     */
-    fun progress(style: PrayerWidgetStyle, passed: Float): Int = when {
-        style.progressGradient -> blend(named(WidgetAccent.BLUE, darkPaper), named(WidgetAccent.RED, darkPaper), passed)
-        else -> line(style.progressColor) ?: accent
-    }
-}
-
-/** [from] turned towards [to] by [share], from 0 to 1, channel by channel. */
-internal fun blend(from: Int, to: Int, share: Float): Int {
-    val t = share.coerceIn(0f, 1f)
-    fun channel(shift: Int): Int {
-        val a = (from shr shift) and 0xFF
-        val b = (to shr shift) and 0xFF
-        return (a + (b - a) * t).toInt().coerceIn(0, 255) shl shift
-    }
-    return channel(24) or channel(16) or channel(8) or channel(0)
+    /** The bar of one colour: its own, or the accent. */
+    fun progress(style: PrayerWidgetStyle): Int = line(style.progressColor) ?: accent
 }
 
 /** Short remembrances for the line of the day, one each day in turn. */

@@ -21,6 +21,9 @@ import java.time.temporal.ChronoUnit
 import java.time.temporal.WeekFields
 import java.util.Locale
 
+/** How a date writes its month: «جمادى الآخرة», «جمادى الآخرة (٦)», or the whole date in digits, «٢٨/٦/١٤٤٨». */
+enum class MonthForm { NAME, NUMBERED, DIGITS }
+
 /**
  * Writes dates in Arabic with Arabic digits, for the calendar screens and the widgets alike.
  * Hijri month names come from the app's own strings, so they are always written in full.
@@ -98,18 +101,23 @@ class CalendarText(private val context: Context, val settings: CalendarSettings)
         }
     }
 
-    /** «١٠ جمادى الآخرة (٦) ١٤٤٨ هـ» when [numbered]; empty outside the years the Hijri data covers. */
-    fun hijriDate(date: LocalDate, numbered: Boolean): String = calendar.fromGregorian(date)?.let {
-        context.getString(R.string.cal_hijri_date, number(it.day), if (numbered) numberedHijri(it.month) else hijriMonthName(it.month), number(it.year))
+    /** The Hijri date with its month in [form]; empty outside the years the Hijri data covers. */
+    fun hijriDate(date: LocalDate, form: MonthForm): String = calendar.fromGregorian(date)?.let {
+        when (form) {
+            MonthForm.NAME -> hijriDate(it)
+            MonthForm.NUMBERED -> context.getString(R.string.cal_hijri_date, number(it.day), numberedHijri(it.month), number(it.year))
+            MonthForm.DIGITS -> context.getString(R.string.cal_hijri_date_digits, number(it.day), number(it.month), number(it.year))
+        }
     }.orEmpty()
 
-    /** «٢٠ نوفمبر (١١) ٢٠٢٦ م» when [numbered]. */
-    fun gregorianDate(date: LocalDate, numbered: Boolean): String = context.getString(
-        R.string.cal_gregorian_date,
-        number(date.dayOfMonth),
-        if (numbered) numberedGregorian(date.monthValue) else gregorianMonthName(date.monthValue),
-        number(date.year),
-    )
+    /** The Gregorian date with its month in [form]. */
+    fun gregorianDate(date: LocalDate, form: MonthForm): String = when (form) {
+        MonthForm.NAME -> gregorianDate(date)
+        MonthForm.NUMBERED ->
+            context.getString(R.string.cal_gregorian_date, number(date.dayOfMonth), numberedGregorian(date.monthValue), number(date.year))
+        MonthForm.DIGITS ->
+            context.getString(R.string.cal_gregorian_date_digits, number(date.dayOfMonth), number(date.monthValue), number(date.year))
+    }
 
     fun occasionName(occasion: Occasion): String = context.getString(occasion.nameRes)
 
