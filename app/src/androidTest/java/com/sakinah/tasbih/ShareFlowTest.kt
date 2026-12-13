@@ -148,7 +148,9 @@ class ShareFlowTest {
         capture("prayer-today")
         // Ramadan's timetable is offered from two months before it.
         if (rule.onAllNodesWithTag("share_prayer_kinds").fetchSemanticsNodes().isNotEmpty()) {
-            rule.onNodeWithText(context.getString(R.string.share_prayer_imsakiya)).performClick()
+            // The sheet was scrolled to its buttons: bring the choice back up before pressing it,
+            // or the press lands outside the sheet and closes it.
+            rule.onNodeWithText(context.getString(R.string.share_prayer_imsakiya)).performScrollTo().performClick()
             rule.waitUntil(15_000) { rule.onAllNodesWithTag("share_send_text").fetchSemanticsNodes().isEmpty() }
             waitTag("share_preview")
             capture("prayer-imsakiya")
