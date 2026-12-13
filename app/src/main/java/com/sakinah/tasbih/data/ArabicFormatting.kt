@@ -46,6 +46,14 @@ fun dhikrQuantity(count: Int): String = when {
     else -> "${arabicNumber(count)} ذكرًا"
 }
 
+/** How many times a dhikr is said, as a card writes it under the text: «مرتين»، «٣ مرات»، «١٠٠ مرة». */
+fun timesQuantity(count: Int): String = when {
+    count <= 1 -> "مرة واحدة"
+    count == 2 -> "مرتين"
+    count % 100 in 3..10 -> "${arabicNumber(count)} مرات"
+    else -> "${arabicNumber(count)} مرة"
+}
+
 fun dayQuantity(count: Int): String = when {
     count == 0 -> "لا أيام بعد"
     count == 1 -> "يوم واحد"

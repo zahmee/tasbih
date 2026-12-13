@@ -46,6 +46,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
 import androidx.compose.material.icons.automirrored.outlined.ArrowForwardIos
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Celebration
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Today
@@ -115,8 +116,12 @@ fun CalendarScreen(
     /** The wird's tasks that fall on a day, by name. */
     wirdOn: (LocalDate) -> List<String> = { emptyList() },
     onAddWird: ((LocalDate) -> Unit)? = null,
+    /** The book, for an occasion's card; null leaves sharing out. */
+    catalog: com.sakinah.tasbih.data.HisnCatalog? = null,
+    showDiacritics: Boolean = true,
 ) {
     val calendar = text.calendar
+    var sharing by rememberSaveable { mutableStateOf<Long?>(null) }
     val primary = text.settings.primary
     // The day the pages stay on, so changing the leading calendar opens the month that holds it.
     var anchor by rememberSaveable(startDate) { mutableStateOf(startDate.toEpochDay()) }
@@ -197,7 +202,24 @@ fun CalendarScreen(
             onDismiss = { selected = null },
             wird = wirdOn(date),
             onAddWird = onAddWird?.let { add -> { selected = null; add(date) } },
+            onShare = catalog?.let { { selected = null; sharing = epochDay } },
         )
+    }
+
+    // An occasion's card, on its own day's date, to send ahead of it.
+    sharing?.let { epochDay ->
+        val date = LocalDate.ofEpochDay(epochDay)
+        val hijri = calendar.fromGregorian(date)
+        val season = hijri?.let(com.sakinah.tasbih.share.Seasons::of)
+        if (catalog != null && hijri != null && season != null) {
+            com.sakinah.tasbih.share.ShareCardSheet(
+                catalog = catalog,
+                dates = remember(text, date) { com.sakinah.tasbih.share.CardSharing.datesOn(text, date) },
+                showDiacritics = showDiacritics,
+                onDismiss = { sharing = null },
+                subject = com.sakinah.tasbih.share.ShareSubject.SeasonOn(hijri, season),
+            )
+        }
     }
 }
 
@@ -548,6 +570,7 @@ private fun DaySheet(
     onDismiss: () -> Unit,
     wird: List<String> = emptyList(),
     onAddWird: (() -> Unit)? = null,
+    onShare: (() -> Unit)? = null,
 ) {
     val calendar = text.calendar
     val hijri = calendar.fromGregorian(date)
@@ -583,6 +606,13 @@ private fun DaySheet(
             }
             if (hijri != null && text.settings.showWhiteDays && Occasions.isWhiteDay(hijri)) {
                 Text(stringResource(R.string.cal_white_day), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (onShare != null && hijri != null && com.sakinah.tasbih.share.Seasons.of(hijri) != null) {
+                TextButton(onClick = onShare, modifier = Modifier.testTag("calendar_share_occasion")) {
+                    Icon(Icons.Outlined.Share, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.share_occasion))
+                }
             }
 
             if (wird.isNotEmpty() || onAddWird != null) {
