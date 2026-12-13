@@ -781,6 +781,8 @@ private fun SakinahNavigation(
                                             .map { it.title }
                                     },
                                     onAddWird = { date -> openWird(date) },
+                                    catalog = state.catalog.takeIf { it.collections.isNotEmpty() },
+                                    showDiacritics = state.showDiacritics,
                                 )
                             }
                         }
@@ -929,6 +931,8 @@ private fun SakinahNavigation(
                                 onSetTextScale = viewModel::setTextScale,
                                 onSetDhikrCompletionSoundEnabled = viewModel::setDhikrCompletionSoundEnabled,
                                 onSetAutoAdvanceDhikrEnabled = viewModel::setAutoAdvanceDhikrEnabled,
+                                schedule = prayerState?.schedule,
+                                calendarText = calendarText,
                             )
                         }
 

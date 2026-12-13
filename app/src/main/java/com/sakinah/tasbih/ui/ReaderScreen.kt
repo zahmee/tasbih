@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.AlertDialog
@@ -173,6 +174,9 @@ fun ReaderScreen(
     onSetTextScale: (Float) -> Unit,
     onSetDhikrCompletionSoundEnabled: (Boolean) -> Unit,
     onSetAutoAdvanceDhikrEnabled: (Boolean) -> Unit,
+    /** For the dates on a shared card: the day turns at Maghrib when the user chose that. */
+    schedule: com.sakinah.tasbih.prayer.PrayerSchedule? = null,
+    calendarText: com.sakinah.tasbih.ui.calendar.CalendarText? = null,
 ) {
     val collection = state.catalog.collection(collectionId)
     if (collection == null || collection.entries.isEmpty()) {
@@ -195,6 +199,8 @@ fun ReaderScreen(
     LaunchedEffect(progress.completed) { if (!progress.completed) reviewingCompleted = false }
     var showActions by remember { mutableStateOf(false) }
     var showRestartDialog by remember { mutableStateOf(false) }
+    var sharing by rememberSaveable(entry.id) { mutableStateOf(false) }
+    var reminding by rememberSaveable { mutableStateOf(false) }
 
     val canIncrement = !progress.completed &&
         !progress.isEntryCompleted(safeIndex, collection)
@@ -271,6 +277,10 @@ fun ReaderScreen(
                 onNavigateDhikr = navigateEntry,
                 onSetTextScale = onSetTextScale,
                 onExitFocusMode = { onFocusModeChange(false) },
+                onRemind = { reminding = true }.takeIf {
+                    collection.order == com.sakinah.tasbih.share.ShareMoments.MORNING_ORDER ||
+                        collection.order == com.sakinah.tasbih.share.ShareMoments.EVENING_ORDER
+                },
             )
         } else {
         Scaffold(
@@ -309,6 +319,11 @@ fun ReaderScreen(
                                 Icon(Icons.Outlined.MoreVert, stringResource(R.string.reader_actions))
                             }
                             DropdownMenu(expanded = showActions, onDismissRequest = { showActions = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.share_entry_menu)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Share, null) },
+                                    onClick = { showActions = false; sharing = true }, modifier = Modifier.testTag("reader_share"),
+                                )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(if (isFavorite) R.string.remove_favorite else R.string.favorite)) },
                                     leadingIcon = { Icon(if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null) },
@@ -399,7 +414,14 @@ fun ReaderScreen(
 
                     if (showCompletion) {
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                            SessionCompleteCard(onRestart = onRestart, onReview = { reviewingCompleted = true })
+                            SessionCompleteCard(
+                                onRestart = onRestart,
+                                onReview = { reviewingCompleted = true },
+                                onRemind = { reminding = true }.takeIf {
+                                    collection.order == com.sakinah.tasbih.share.ShareMoments.MORNING_ORDER ||
+                                        collection.order == com.sakinah.tasbih.share.ShareMoments.EVENING_ORDER
+                                },
+                            )
                         }
                     } else {
                         DhikrReadingCard(
@@ -452,6 +474,34 @@ fun ReaderScreen(
                     Text(stringResource(R.string.cancel))
                 }
             },
+        )
+    }
+
+    if (sharing) {
+        com.sakinah.tasbih.share.ShareCardSheet(
+            catalog = state.catalog,
+            dates = remember(calendarText, schedule) { com.sakinah.tasbih.share.CardSharing.dates(calendarText, schedule) },
+            showDiacritics = state.showDiacritics,
+            onDismiss = { sharing = false },
+            subject = com.sakinah.tasbih.share.ShareSubject.Entry(entry, displayArabic(collection.title, state.showDiacritics)),
+        )
+    }
+    // After the morning's or the evening's adhkar, the moment people most want to pass them on.
+    val remindMoment = when (collection.order) {
+        com.sakinah.tasbih.share.ShareMoments.MORNING_ORDER -> com.sakinah.tasbih.share.CardMoment.MORNING
+        com.sakinah.tasbih.share.ShareMoments.EVENING_ORDER -> com.sakinah.tasbih.share.CardMoment.EVENING
+        else -> null
+    }
+    if (reminding && remindMoment != null) {
+        com.sakinah.tasbih.share.ShareCardSheet(
+            catalog = state.catalog,
+            dates = remember(calendarText, schedule) { com.sakinah.tasbih.share.CardSharing.dates(calendarText, schedule) },
+            showDiacritics = state.showDiacritics,
+            onDismiss = { reminding = false },
+            subject = com.sakinah.tasbih.share.ShareSubject.Today(
+                remember(calendarText, schedule) { com.sakinah.tasbih.share.CardSharing.hijriToday(calendarText, schedule) },
+                remindMoment,
+            ),
         )
     }
 
@@ -953,6 +1003,7 @@ private fun ReaderFocusLayout(
     onNavigateDhikr: (Int) -> Unit,
     onSetTextScale: (Float) -> Unit,
     onExitFocusMode: () -> Unit,
+    onRemind: (() -> Unit)? = null,
 ) {
     Box(
         modifier = Modifier
@@ -1008,7 +1059,7 @@ private fun ReaderFocusLayout(
                 )
                 if (progress.completed) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                        SessionCompleteCard(onRestart = onRestart, onReview = onReview)
+                        SessionCompleteCard(onRestart = onRestart, onReview = onReview, onRemind = onRemind)
                     }
                 } else {
                     DhikrReadingCard(
@@ -1264,7 +1315,7 @@ private fun ReaderCounterDock(
 }
 
 @Composable
-private fun SessionCompleteCard(onRestart: () -> Unit, onReview: () -> Unit) {
+private fun SessionCompleteCard(onRestart: () -> Unit, onReview: () -> Unit, onRemind: (() -> Unit)? = null) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
@@ -1291,6 +1342,15 @@ private fun SessionCompleteCard(onRestart: () -> Unit, onReview: () -> Unit) {
             Spacer(Modifier.height(22.dp))
             TextButton(onClick = onReview, modifier = Modifier.testTag("reader_review_completed")) { Text(stringResource(R.string.review_collection)) }
             Button(onClick = onRestart) { Text(stringResource(R.string.restart_session)) }
+            if (onRemind != null) {
+                Spacer(Modifier.height(6.dp))
+                // A quiet line, not a call to action: the reminder is offered, never pressed.
+                TextButton(onClick = onRemind, modifier = Modifier.testTag("reader_remind")) {
+                    Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.share_remind))
+                }
+            }
         }
     }
 }

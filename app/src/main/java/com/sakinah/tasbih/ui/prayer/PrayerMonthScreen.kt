@@ -48,6 +48,9 @@ import com.sakinah.tasbih.ui.calendar.CalendarText
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.ui.platform.testTag
 
 /** Ramadan is the ninth Hijri month, where the table becomes the month's fasting timetable. */
 private const val RAMADAN = 9
@@ -71,11 +74,29 @@ fun PrayerMonthScreen(schedule: PrayerSchedule, calendarText: CalendarText, onBa
         month?.days(calendarText.calendar).orEmpty().map(schedule::day)
     }
     val ramadan = month is CalendarMonth.Hijri && month.month.month == RAMADAN
+    var sharing by rememberSaveable { mutableStateOf(false) }
+    if (sharing && month is CalendarMonth.Hijri && ramadan) {
+        com.sakinah.tasbih.share.PrayerShareSheet(
+            schedule = schedule,
+            calendarText = calendarText,
+            onDismiss = { sharing = false },
+            initial = com.sakinah.tasbih.share.PrayerShareKind.IMSAKIYA,
+            ramadanMonth = month.month,
+        )
+    }
 
     CalendarPage(
         title = stringResource(if (ramadan) R.string.prayer_month_ramadan_title else R.string.prayer_month_title),
         tag = "prayer_month",
         onBack = onBack,
+        actions = {
+            // Ramadan's timetable is the month people pass round.
+            if (ramadan) {
+                IconButton(onClick = { sharing = true }, modifier = Modifier.testTag("prayer_month_share")) {
+                    Icon(androidx.compose.material.icons.Icons.Outlined.Share, stringResource(R.string.share_prayer_imsakiya))
+                }
+            }
+        },
     ) {
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
             if (month != null) {

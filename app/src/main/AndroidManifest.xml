@@ -238,6 +238,20 @@
             </intent-filter>
         </receiver>
 
+        <!--
+            Lends a shared card to the app the user sends it with, for that one picture only.
+            Not exported: access comes only from the grant on the share's own intent.
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_paths" />
+        </provider>
+
         <!-- Plays the full adhan the user chose for a prayer, with a stop button in its notification. -->
         <service
             android:name=".alerts.AdhanService"

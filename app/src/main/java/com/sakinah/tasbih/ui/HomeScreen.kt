@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -156,8 +157,21 @@ fun HomeScreen(
     }
     val gregorian = calendarText?.gregorianDate(today, MonthForm.NUMBERED)?.takeIf { it.isNotEmpty() } ?: remember(today) { formatter.format(today) }
 
-    val featuredOrder = if (LocalTime.now().hour in 4..15) 27 else 28
+    val featuredOrder = com.sakinah.tasbih.share.ShareMoments.featuredOrder(LocalTime.now().hour)
     val featured = state.catalog.collections.firstOrNull { it.order == featuredOrder }
+
+    var sharing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (sharing) {
+        com.sakinah.tasbih.share.ShareCardSheet(
+            catalog = state.catalog,
+            dates = remember(calendarText, schedule, minute) { com.sakinah.tasbih.share.CardSharing.dates(calendarText, schedule, now) },
+            showDiacritics = state.showDiacritics,
+            onDismiss = { sharing = false },
+            subject = com.sakinah.tasbih.share.ShareSubject.Today(
+                remember(calendarText, schedule, minute) { com.sakinah.tasbih.share.CardSharing.hijriToday(calendarText, schedule, now) },
+            ),
+        )
+    }
 
     val header: @Composable () -> Unit = {
         HomeDates(hijri, gregorian, todayNotes, onOpenCalendar)
@@ -190,6 +204,12 @@ fun HomeScreen(
             titleClickLabel = stringResource(R.string.cal_open),
             modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 920.dp),
             actions = {
+                // The day's card, with today's dates and the dhikr of the hour, to send to others.
+                if (state.catalog.collections.isNotEmpty()) {
+                    androidx.compose.material3.IconButton(onClick = { sharing = true }, modifier = Modifier.testTag("home_share")) {
+                        Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.share_today))
+                    }
+                }
                 HomeClock(prayerText, onOpenWallClock)
                 // What belongs to the whole app: its look, and about it.
                 SettingsGear(onOpenSettings, "home_open_settings")

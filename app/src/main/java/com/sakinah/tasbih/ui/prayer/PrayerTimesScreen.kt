@@ -78,6 +78,7 @@ import com.sakinah.tasbih.ui.theme.LocalSakinahBrandColors
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.delay
+import androidx.compose.material.icons.outlined.Share
 
 @Composable
 fun PrayerTimesScreen(
@@ -102,11 +103,22 @@ fun PrayerTimesScreen(
         }
     }
 
+    var sharing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val sharedSchedule = state.schedule
+    if (sharing && sharedSchedule != null) {
+        com.sakinah.tasbih.share.PrayerShareSheet(sharedSchedule, calendarText, onDismiss = { sharing = false })
+    }
+
     PrayerDesignPage(
         title = stringResource(R.string.prayer_title),
         tag = "prayer_screen",
         onBack = onBack,
         actions = {
+            if (sharedSchedule != null) {
+                IconButton(onClick = { sharing = true }, modifier = Modifier.testTag("prayer_share")) {
+                    Icon(androidx.compose.material.icons.Icons.Outlined.Share, stringResource(R.string.share_prayer))
+                }
+            }
             IconButton(onClick = onOpenAlerts, modifier = Modifier.testTag("prayer_open_alerts")) {
                 Icon(Icons.Outlined.NotificationsActive, stringResource(R.string.alert_title))
             }
